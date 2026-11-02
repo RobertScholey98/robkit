@@ -109,7 +109,9 @@ export async function roleJourney({
 
     const create = owner.getByRole("form", { name: "Create a role" });
     await create.getByLabel("Role name").fill("Neighbours");
-    await create.getByRole("button", { name: "Select all" }).click();
+    await create
+      .getByRole("button", { name: "Select all", exact: true })
+      .click();
     await create.getByRole("button", { name: "Create role" }).click();
     const neighbours = owner.getByRole("listitem", {
       name: "Neighbours",
@@ -118,7 +120,9 @@ export async function roleJourney({
     const createdWith =
       (await neighbours.locator("h2 + p").textContent()) ?? "";
     await neighbours.getByRole("button", { name: "Edit guests" }).click();
-    await neighbours.getByRole("button", { name: "Deselect all" }).click();
+    await neighbours
+      .getByRole("button", { name: "Deselect all", exact: true })
+      .click();
     await neighbours.getByLabel(/^Sam/).check();
     const editedTo = await saveGuests(neighbours);
 
