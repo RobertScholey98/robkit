@@ -1,9 +1,13 @@
-import { chromium, type Browser, type Page } from "playwright";
+import { chromium, type Browser, type Locator, type Page } from "playwright";
 import type { Answer } from "./guest-journey.ts";
 import type { JourneyOptions } from "./owner-journey.ts";
 
 /** What a guest holding Family saw as the owner gated the example app. */
 export interface RoleJourney {
+  /** Who a new role listed once the owner created it with select all. */
+  createdWith: string;
+  /** Who it listed once the owner edited it, from deselect all. */
+  editedTo: string;
   /** The apps the hub listed once the example app was gated to Family. */
   launcherGatedToFamily: string[];
   /** Where the launcher's link took the guest, and the page's heading. */
@@ -28,6 +32,21 @@ async function launcherApps(page: Page, hub: string): Promise<string[]> {
   await page.getByRole("button", { name: "Sign out" }).waitFor();
   await page.getByText("Loading apps…").waitFor({ state: "detached" });
   return page.getByRole("main").getByRole("link").allTextContents();
+}
+
+/** Saves a role's guests and reads them back once admin shows the change. */
+async function saveGuests(role: Locator): Promise<string> {
+  const guests = role.locator("h2 + p");
+  const before = (await guests.textContent()) ?? "";
+  await role.getByRole("button", { name: "Save guests" }).click();
+  return (await guests.filter({ hasNotText: before }).textContent()) ?? "";
+}
+
+async function mint(owner: Page, name: string): Promise<string> {
+  await owner.getByLabel("Guest's name").fill(name);
+  await owner.getByRole("button", { name: "Mint code" }).click();
+  const row = owner.getByRole("row").filter({ hasText: name });
+  return (await row.getByRole("cell").nth(1).textContent()) ?? "";
 }
 
 /** Opens `url` until it answers `status`, as an app's cached rule expires. */
@@ -59,8 +78,9 @@ async function gateExample(owner: Page, role: string): Promise<void> {
 }
 
 /**
- * The owner mints a code for Sam and gives it Family, then gates the
- * example app to Family. Sam's launcher lists the app, and its link opens
+ * The owner mints codes for Sam and Alex, creates Neighbours with select
+ * all, then edits it down to Sam from deselect all. Sam gets Family too,
+ * and the owner gates the example app to Family. Sam's launcher lists the app, and its link opens
  * it. The owner gates the app to Friends instead, and Sam's launcher drops
  * it and the app answers Sam with the 404.
  */
@@ -80,17 +100,28 @@ export async function roleJourney({
     await owner.getByLabel("Password").fill(password);
     await owner.getByRole("button", { name: "Sign in" }).click();
     await owner.waitForURL(at("admin"));
-    await owner.getByLabel("Guest's name").fill("Sam");
-    await owner.getByRole("button", { name: "Mint code" }).click();
-    const row = owner.getByRole("row").filter({ hasText: "Sam" });
-    const code = (await row.getByRole("cell").nth(1).textContent()) ?? "";
+    const code = await mint(owner, "Sam");
+    await mint(owner, "Alex");
+
+    const create = owner.getByRole("form", { name: "Create a role" });
+    await create.getByLabel("Role name").fill("Neighbours");
+    await create.getByRole("button", { name: "Select all" }).click();
+    await create.getByRole("button", { name: "Create role" }).click();
+    const neighbours = owner.getByRole("listitem", {
+      name: "Neighbours",
+      exact: true,
+    });
+    const createdWith =
+      (await neighbours.locator("h2 + p").textContent()) ?? "";
+    await neighbours.getByRole("button", { name: "Edit guests" }).click();
+    await neighbours.getByRole("button", { name: "Deselect all" }).click();
+    await neighbours.getByLabel(/^Sam/).check();
+    const editedTo = await saveGuests(neighbours);
 
     const family = owner.getByRole("listitem", { name: "Family", exact: true });
     await family.getByRole("button", { name: "Edit guests" }).click();
-    await family.getByRole("button", { name: "Deselect all" }).click();
     await family.getByLabel(/^Sam/).check();
-    await family.getByRole("button", { name: "Save guests" }).click();
-    await family.getByRole("button", { name: "Edit guests" }).waitFor();
+    await saveGuests(family);
     await gateExample(owner, "Family");
 
     const guest = await freshPage(browser);
@@ -111,6 +142,8 @@ export async function roleJourney({
     const example = await openUntil(guest, at("example"), 404);
 
     return {
+      createdWith,
+      editedTo,
       launcherGatedToFamily,
       openedAt,
       heading,

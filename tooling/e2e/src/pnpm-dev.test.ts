@@ -253,6 +253,8 @@ describe("pnpm dev", () => {
       });
 
       expect(journey).toEqual({
+        createdWith: "Alex, Sam",
+        editedTo: "Sam",
         launcherGatedToFamily: ["example"],
         openedAt: at("example"),
         heading: "Signed in as a guest",
