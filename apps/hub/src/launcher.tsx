@@ -5,6 +5,9 @@ import { listLauncherApps, type LauncherResult } from "./launcher-api.ts";
 import { useSend } from "./forms.tsx";
 import { Button, FormError } from "./ui.tsx";
 
+/** How often an open launcher asks core for the viewer's apps again. */
+const refreshMs = 30_000;
+
 export function Launcher({
   core,
   viewer,
@@ -17,13 +20,23 @@ export function Launcher({
   const { sending, send } = useSend(onSession);
   const [listing, setListing] = useState<LauncherResult | undefined>();
 
+  // Asks again while the tab stays open, so an app the owner closes to this
+  // viewer drops off without a reload.
   useEffect(() => {
     let current = true;
-    void listLauncherApps(core).then((result) => {
-      if (current) setListing(result);
-    });
+    const load = () => {
+      if (document.visibilityState !== "visible") return;
+      void listLauncherApps(core).then((result) => {
+        if (current) setListing(result);
+      });
+    };
+    load();
+    const timer = setInterval(load, refreshMs);
+    document.addEventListener("visibilitychange", load);
     return () => {
       current = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", load);
     };
   }, [core]);
 
