@@ -56,15 +56,17 @@ describe("a guest's session token", () => {
       withSession(owner),
     );
     const { id, code } = (await minted.json()) as { id: string; code: string };
-    const { Family } = await rolesByName(app, owner);
-    await postJson(
-      app,
-      `/roles/${Family ?? ""}/codes`,
-      { codeIds: [id] },
-      withSession(owner),
-    );
+    const { Family, Friends } = await rolesByName(app, owner);
+    for (const role of [Family, Friends]) {
+      await postJson(
+        app,
+        `/roles/${role ?? ""}/codes`,
+        { codeIds: [id] },
+        withSession(owner),
+      );
+    }
 
-    expect(rolesIn(await signIn(app, code))).toEqual([Family]);
+    expect(rolesIn(await signIn(app, code))).toEqual([Family, Friends]);
   });
 
   it("picks up a role change at the next refresh", async () => {
