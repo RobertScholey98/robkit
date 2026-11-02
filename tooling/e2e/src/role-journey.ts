@@ -13,7 +13,7 @@ export interface RoleJourney {
   /** Where the launcher's link took the guest, and the page's heading. */
   openedAt: string;
   heading: string | null;
-  /** The apps the hub listed once the owner gated it to Friends instead. */
+  /** The apps Sam's open hub listed once the owner gated it to Friends. */
   launcherGatedToFriends: string[];
   /** How the example app then answered the guest. */
   example: Answer;
@@ -21,6 +21,9 @@ export interface RoleJourney {
 
 /** An app keeps its rule this long, so a change in admin waits this out. */
 const ruleCacheMs = 60_000;
+
+/** How often an open launcher asks core for the viewer's apps again. */
+const launcherRefreshMs = 30_000;
 
 async function freshPage(browser: Browser): Promise<Page> {
   return (await browser.newContext()).newPage();
@@ -80,9 +83,10 @@ async function gateExample(owner: Page, role: string): Promise<void> {
 /**
  * The owner mints codes for Sam and Alex, creates Neighbours with select
  * all, then edits it down to Sam from deselect all. Sam gets Family too,
- * and the owner gates the example app to Family. Sam's launcher lists the app, and its link opens
- * it. The owner gates the app to Friends instead, and Sam's launcher drops
- * it and the app answers Sam with the 404.
+ * and the owner gates the example app to Family. Sam's launcher lists the
+ * app, and its link opens it. The owner gates the app to Friends instead,
+ * and the launcher Sam has open drops it without a reload. The app then
+ * answers Sam with the 404.
  */
 export async function roleJourney({
   devPort,
@@ -137,8 +141,18 @@ export async function roleJourney({
     const heading = await guest.getByRole("heading").textContent();
     const openedAt = guest.url();
 
+    await guest.goto(at("hub"));
+    const link = guest.getByRole("main").getByRole("link", { name: "example" });
+    await link.waitFor();
     await gateExample(owner, "Friends");
-    const launcherGatedToFriends = await launcherApps(guest, at("hub"));
+    await link.waitFor({
+      state: "detached",
+      timeout: launcherRefreshMs + 15_000,
+    });
+    const launcherGatedToFriends = await guest
+      .getByRole("main")
+      .getByRole("link")
+      .allTextContents();
     const example = await openUntil(guest, at("example"), 404);
 
     return {
