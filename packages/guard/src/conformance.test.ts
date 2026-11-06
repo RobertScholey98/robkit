@@ -1,3 +1,4 @@
+import { problem } from "@robkit/input";
 import { describe, expect, it } from "vitest";
 import { conformanceCases, readConformanceCases } from "./conformance.ts";
 
@@ -85,6 +86,6 @@ describe("readConformanceCases", () => {
       "conformance.json[0] (x): otherToken must be one of another-app, core, no-audience, or left out.",
     ],
   ])("refuses %j", (value, message) => {
-    expect(() => readConformanceCases(value)).toThrow(message);
+    expect(readConformanceCases(value)).toEqual(problem(message));
   });
 });
