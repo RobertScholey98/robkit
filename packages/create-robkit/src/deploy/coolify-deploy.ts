@@ -38,10 +38,29 @@ import {
 // deploy brings every application's settings and variables in line with the
 // install, then deploys core and the apps that changed.
 
+/**
+ * An application's settings as robkit sets them, in the names Coolify's
+ * API takes. Coolify leaves any setting not named here as it is.
+ */
+interface ApplicationSettings {
+  name: string;
+  /** The app's address, as Traefik routes it. */
+  domains: string;
+  git_repository: string;
+  git_branch: string;
+  build_pack: "dockerfile";
+  base_directory: string;
+  dockerfile_location: string;
+  ports_exposes: string;
+  health_check_enabled: boolean;
+  is_auto_deploy_enabled: boolean;
+  is_force_https_enabled: boolean;
+}
+
 /** One application as the install wants it on Coolify. */
 interface Desired {
   slug: Slug;
-  settings: Record<string, string | boolean>;
+  settings: ApplicationSettings;
   envs: {
     key: string;
     value: string;
@@ -103,10 +122,7 @@ async function syncApps(
 ): Promise<Synced[]> {
   const results: Synced[] = [];
   for (const app of desired) {
-    const found = stringFieldOf(
-      findApp(host, String(app.settings.name)),
-      "uuid",
-    );
+    const found = stringFieldOf(findApp(host, app.settings.name), "uuid");
     const saved = found
       ? await callCoolify(api, "PATCH", `/applications/${found}`, {
           body: app.settings,
@@ -232,7 +248,7 @@ async function decide(
   };
   return Promise.all(
     desired.map(async (app): Promise<Decision> => {
-      const existing = findApp(host, String(app.settings.name));
+      const existing = findApp(host, app.settings.name);
       if (existing === undefined) {
         return { deploy: true, reason: "new on Coolify" };
       }
@@ -436,7 +452,7 @@ export async function deploy({
   );
   const host = await readHost(api, config, {
     shared: sharedVariablesOf(deployments),
-    names: desired.map(({ settings }) => String(settings.name)),
+    names: desired.map(({ settings }) => settings.name),
   });
   const decisions = await decide(apps, desired, host, history);
   const logPlan = (rows: readonly Omit<Step, "uuid" | "variables">[]) => {
