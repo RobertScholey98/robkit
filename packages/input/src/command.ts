@@ -1,4 +1,9 @@
-import { reportToConsole, type Report } from "./report.ts";
+import {
+  printToConsole,
+  reportToConsole,
+  type Print,
+  type Report,
+} from "./report.ts";
 
 /**
  * A problem the person running a command can fix, such as a flag it lacks or
@@ -31,20 +36,23 @@ function problemsIn(error: unknown): CommandProblem[] {
 
 /**
  * The one top-level handler of each of robkit's command lines. Runs `main`
- * and returns its exit code. A {@link CommandProblem} reports its message alone and
- * exits 1, and so do several in an AggregateError, a message each. Anything
+ * with `print`, the one way the command prints, and returns its exit code. A
+ * {@link CommandProblem} reports its message alone and exits 1, and so do
+ * several in an AggregateError, a message each. Anything
  * else is a fault in robkit: it reports that it's a bug and where to report
  * it, with the fault as the cause, so its stack and causes print whole, and
  * exits 1.
  *
- * @param report where the lines go, `reportToConsole` by default
+ * @param report where problems and faults go, `reportToConsole` by default
+ * @param print where the command's own lines go, `printToConsole` by default
  */
 export async function runCommand(
-  main: () => Promise<number | undefined>,
+  main: (print: Print) => Promise<number | undefined>,
   report: Report = reportToConsole,
+  print: Print = printToConsole,
 ): Promise<number> {
   try {
-    return (await main()) ?? 0;
+    return (await main(print)) ?? 0;
   } catch (error) {
     const problems = problemsIn(error);
     if (problems.length > 0) {

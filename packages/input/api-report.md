@@ -121,8 +121,9 @@ export class CommandProblem extends Error {
 }
 export const reportFaultsAt: "https://github.com/RobertScholey98/robkit/issues";
 export function runCommand(
-  main: () => Promise<number | undefined>,
+  main: (print: Print) => Promise<number | undefined>,
   report?: Report,
+  print?: Print,
 ): Promise<number>;
 ```
 
