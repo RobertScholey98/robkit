@@ -6,7 +6,7 @@ import {
   readWorkspaceCoverage,
   thresholdsBelowCoverage,
   thresholdsIn,
-} from "./coverage-thresholds.ts";
+} from "./coverage.ts";
 
 const config = (
   thresholds: string,

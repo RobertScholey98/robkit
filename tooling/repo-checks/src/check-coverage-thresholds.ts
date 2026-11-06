@@ -4,11 +4,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, globSync, readFileSync } from "node:fs";
 import { dirname, join, matchesGlob } from "node:path";
-import {
-  loweredThresholds,
-  thresholdsIn,
-  vitestConfigs,
-} from "./coverage-thresholds.ts";
+import { loweredThresholds, thresholdsIn, vitestConfigs } from "./coverage.ts";
 
 const base = process.argv[2];
 if (base === undefined) {
