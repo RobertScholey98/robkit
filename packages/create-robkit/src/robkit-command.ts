@@ -1,16 +1,7 @@
 #!/usr/bin/env node
-import { exec } from "node:child_process";
 import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { promisify } from "node:util";
 import { CommandProblem, runCommand } from "@robkit/dev/cli";
-import {
-  type InputProblem,
-  isProblem,
-  parseJson,
-  type Slug,
-} from "@robkit/input";
 import {
   defaultDevPort,
   defaultDomain,
@@ -24,15 +15,7 @@ import {
   appChoicesFromFlags,
   askAdd,
 } from "./add-wizard.ts";
-import { readCoolifyConfig } from "./deploy/coolify-config.ts";
-import { deploy } from "./deploy/coolify-deploy.ts";
-import { databaseUrls, deploymentOf } from "./deploy/deployment.ts";
-import {
-  readAffectedApps,
-  readAppList,
-  readCoolify,
-  readDatabaseUrlsConfig,
-} from "./deploy/env.ts";
+import { deployInstall, printDatabaseUrls } from "./deploy/index.ts";
 import { installDependencies } from "./set-up.ts";
 import { vendorDir, vendorPackages } from "./vendor.ts";
 
@@ -71,8 +54,8 @@ process.exitCode = await runCommand(async () => {
   const commands: Record<string, () => Promise<number | undefined>> = {
     check,
     vendor,
-    "database-urls": printDatabaseUrls,
-    deploy: deployInstall,
+    "database-urls": databaseUrls,
+    deploy,
   };
   return (commands[command ?? ""] ?? add)();
 });
@@ -105,19 +88,16 @@ async function vendor(): Promise<undefined> {
   );
 }
 
-async function printDatabaseUrls(): Promise<undefined> {
+async function databaseUrls(): Promise<undefined> {
   const { positionals } = readArgs({ allowPositionals: true }, usage);
   if (positionals.length > 1) throw new CommandProblem(usage);
   const root = process.cwd();
+  // Refuses a folder that isn't an install.
   await readInstallChoices(root);
-  const config = readDatabaseUrlsConfig(process.env);
-  if (isProblem(config)) throw new CommandProblem(config.error);
-  for (const [name, url] of await databaseUrls(root, config)) {
-    console.log(`${name}=${url}`);
-  }
+  await printDatabaseUrls(root, process.env, console.log);
 }
 
-async function deployInstall(): Promise<number | undefined> {
+async function deploy(): Promise<number | undefined> {
   const { values, positionals } = readArgs(
     {
       allowPositionals: true,
@@ -131,63 +111,14 @@ async function deployInstall(): Promise<number | undefined> {
   );
   if (positionals.length > 1) throw new CommandProblem(usage);
   const root = process.cwd();
+  // Refuses a folder that isn't an install.
   await readInstallChoices(root);
-  const dryRun = values["dry-run"];
-  const coolify = dryRun ? undefined : readCoolify(process.env);
-  if (isProblem(coolify)) throw new CommandProblem(coolify.error);
-  // An install's CI deploys from its first push, before Coolify is set up.
-  if (!coolify && !dryRun) {
-    console.log("COOLIFY_URL is not set, so nothing was deployed.");
-    return;
-  }
-  const configPath = join(root, "coolify.json");
-  if (!existsSync(configPath)) {
-    throw new CommandProblem(
-      "This install has no coolify.json. See docs/deploy.md to set one up.",
-    );
-  }
-  const parsed = parseJson(await readFile(configPath, "utf8"), "coolify.json");
-  const config = isProblem(parsed) ? parsed : readCoolifyConfig(parsed.json);
-  if (isProblem(config)) throw new CommandProblem(config.error);
-  const deployments = await deploymentOf(root, {
-    domain: config.domain,
-    trustedProxy: config.trustedProxy,
-  });
-
-  if (!coolify) {
-    for (const { slug, env } of deployments) {
-      console.log(`${slug}:`);
-      for (const [key, value] of Object.entries(env)) {
-        const shown =
-          "literal" in value ? value.literal : `(shared) ${value.shared}`;
-        console.log(`  ${key}=${shown}`);
-      }
-    }
-    return;
-  }
-  const affected = values.all
-    ? "all"
-    : values.apps === undefined
-      ? await affectedApps(root)
-      : readAppList(values.apps);
-  if (isProblem(affected)) throw new CommandProblem(affected.error);
-  const ok = await deploy({
-    coolify,
-    config,
-    deployments,
-    affected,
-  });
-  return ok ? 0 : 1;
-}
-
-/** The apps turbo finds changed since TURBO_SCM_BASE, by slug. */
-async function affectedApps(root: string): Promise<Slug[] | InputProblem> {
-  const { stdout } = await promisify(exec)(
-    "turbo ls --affected --output json",
-    { cwd: root },
+  return deployInstall(
+    root,
+    { all: values.all, apps: values.apps, dryRun: values["dry-run"] },
+    process.env,
+    console.log,
   );
-  const parsed = parseJson(stdout, "turbo ls --affected's output");
-  return isProblem(parsed) ? parsed : readAffectedApps(parsed.json);
 }
 
 async function add(): Promise<undefined> {
