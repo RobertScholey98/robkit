@@ -77,7 +77,7 @@ await init({ exampleStack: "start" }, "/tmp/my-install", {
 
 ### Change a template
 
-The hub, admin and core-client are template files, not packages of this repo. Init copies them into each install, so a change shows up only in installs made after it.
+The hub, admin and core-client are template files, not packages of this repo. Init copies them into each install, so a change shows up only in installs made after it, or in a preview install brought up to date.
 
 | What            | Where, under `templates/`                                                                         |
 | --------------- | ------------------------------------------------------------------------------------------------- |
@@ -89,43 +89,46 @@ The hub, admin and core-client are template files, not packages of this repo. In
 
 An install's paths match the template's: `templates/base/apps/hub/src/launcher.tsx` becomes `apps/hub/src/launcher.tsx`. The one exception is `.gitignore`, which the template keeps as `gitignore` because npm would drop it from the package.
 
-To change one:
+A generated install's `tooling/eslint` isn't a template. Init copies it from robkit's own `tooling/eslint`: `policy.js` and every rule file it imports. Change the policy there.
 
-1. **Make a linked install** from the root of your checkout:
+To change a template:
+
+1. **Make a preview install**, once, from the root of your checkout:
 
    ```sh
-   pnpm create-install ../try --stack start
+   pnpm preview-install                     # in ../robkit-preview; or name a folder, and --stack react-hono
    ```
 
-2. **Make the change in the install first**, where you can run it. Check it there with no Docker:
+   It is a linked install, like `pnpm create-install` makes, with its dependencies installed. A change under `packages/*/src` shows up in it at once.
+
+2. **Change the template** under `packages/create-robkit/templates/`, then bring the preview up to date:
 
    ```sh
-   cd ../try
+   pnpm preview-install
+   ```
+
+   It writes only the files whose template changed and prints each one, removes the files the templates dropped, and runs `pnpm install` only when a `package.json` or `pnpm-workspace.yaml` changed. Files the templates never had, such as the lockfile and `node_modules`, stay. Edit the template, not the preview: the next run overwrites the preview's copy of any file the templates have.
+
+3. **Check it in the preview**, with no Docker:
+
+   ```sh
+   cd ../robkit-preview
    pnpm turbo run test --filter=@internal/hub-app --filter=@internal/admin-app --filter=@internal/core-client
    pnpm lint
    pnpm typecheck
    ```
 
-   These take seconds. `pnpm dev` shows the change in a browser, but it starts Postgres in Docker.
+   These take seconds. A change to admin's or the hub's screens has component tests beside it, `Admin.test.tsx` and `launcher.test.tsx`, which the first command runs.
 
-   Once the change is back in the template (step 3), `src/install-checks.test.ts` runs the same tests and lint in a fresh install made from it, with no Docker. `pnpm check` runs it, or run it alone from your checkout:
+   `pnpm dev` in the preview shows the change in a browser, but it starts Postgres in Docker. Leave it running: Vite reloads the hub and admin after each `pnpm preview-install`. When a run installs again, core restarts. pnpm hard-links every install's packages from one shared store, so an install, in the preview or anywhere else on the machine, touches the files under a running core, and core's `node --watch` restarts it. Wait for core to answer again.
 
-   ```sh
-   pnpm --filter create-robkit exec vitest run src/install-checks.test.ts
-   ```
-
-3. **Copy the changed files back** into the template, from the root of your checkout:
+4. **Run create-robkit's tests** from your checkout:
 
    ```sh
-   cp ../try/apps/hub/src/launcher.tsx packages/create-robkit/templates/base/apps/hub/src/launcher.tsx
-   ```
-
-4. **Update create-robkit's tests.** `generate.test.ts` keeps a digest of every file init writes, so any template change fails it. Check that the files it names are the ones you changed, then update the snapshot and run the package's tests:
-
-   ```sh
-   pnpm --filter create-robkit exec vitest run src/generate.test.ts -u
    pnpm --filter create-robkit test
    ```
+
+   `generate.test.ts` checks that an install is the base and stack templates copied whole, plus the files the generator writes, and that its `tooling/eslint` is robkit's `policy.js` and what it imports, copied whole. A template edit fails it only if the generator stops copying the file whole. `src/install-checks.test.ts` runs the hub's, admin's and core-client's tests, lint and typecheck in a fresh install made from the templates, with no Docker, and `pnpm check` runs it too.
 
 5. **Add a changeset** for create-robkit: a template change needs one, as a change to `src` does.
 
