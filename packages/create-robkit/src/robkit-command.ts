@@ -24,15 +24,15 @@ import {
   appChoicesFromFlags,
   askAdd,
 } from "./add-wizard.ts";
-import { readCoolifyConfig } from "./coolify-config.ts";
-import { deploy } from "./coolify-deploy.ts";
-import { databaseUrls, deploymentOf } from "./deployment.ts";
+import { readCoolifyConfig } from "./deploy/coolify-config.ts";
+import { deploy } from "./deploy/coolify-deploy.ts";
+import { databaseUrls, deploymentOf } from "./deploy/deployment.ts";
 import {
   readAffectedApps,
   readAppList,
   readCoolify,
   readDatabaseUrlsConfig,
-} from "./env.ts";
+} from "./deploy/env.ts";
 import { installDependencies } from "./set-up.ts";
 import { vendorDir, vendorPackages } from "./vendor.ts";
 

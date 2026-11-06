@@ -11,5 +11,5 @@ export {
   type AppDeployment,
   type DeploymentOptions,
   type DeploymentValue,
-} from "./deployment.ts";
+} from "./deploy/deployment.ts";
 export { init, type InitOptions } from "./init.ts";

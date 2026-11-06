@@ -6,7 +6,7 @@ import {
   fakeCoolify,
   fakeFetch,
   type FakeCoolify,
-} from "./test/fake-coolify.ts";
+} from "../test/fake-coolify.ts";
 import { slug, aDomain } from "@internal/test-session";
 
 const config: CoolifyConfig = {

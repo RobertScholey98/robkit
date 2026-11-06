@@ -2,10 +2,10 @@ import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { addApp } from "./add.ts";
-import { defaultChoices } from "./choices.ts";
+import { addApp } from "../add.ts";
+import { defaultChoices } from "../choices.ts";
 import { databaseUrls, deploymentOf } from "./deployment.ts";
-import { init } from "./init.ts";
+import { init } from "../init.ts";
 import { slug, aDomain } from "@internal/test-session";
 
 /** The default install, plus `brochure` on react-hono, open to anyone. */
