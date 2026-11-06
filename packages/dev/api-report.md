@@ -65,7 +65,8 @@ export function exec(
 export function isMissing(error: unknown): boolean;
 export const reportFaultsAt: "https://github.com/RobertScholey98/robkit/issues";
 export function runCommand(
-  main: () => Promise<number | undefined>,
+  main: (print: Print) => Promise<number | undefined>,
   report?: Report,
+  print?: Print,
 ): Promise<number>;
 ```
