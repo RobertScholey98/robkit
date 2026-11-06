@@ -107,6 +107,8 @@ export function isLocal(domain: string): boolean;
 ## @robkit/input/report
 
 ```ts
+export type Print = (line: string) => void;
+export const printToConsole: Print;
 export type Report = (message: string, cause?: unknown) => void;
 export const reportToConsole: Report;
 ```

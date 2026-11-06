@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { reportToConsole } from "./report.ts";
+import { printToConsole, reportToConsole } from "./report.ts";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -21,5 +21,15 @@ describe("reportToConsole", () => {
     reportToConsole("Set COOLIFY_TOKEN to deploy.");
 
     expect(log.mock.calls).toEqual([["Set COOLIFY_TOKEN to deploy."]]);
+  });
+});
+
+describe("printToConsole", () => {
+  it("prints the line on stdout", () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+
+    printToConsole("Added apps/notes.");
+
+    expect(log.mock.calls).toEqual([["Added apps/notes."]]);
   });
 });
