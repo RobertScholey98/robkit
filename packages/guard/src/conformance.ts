@@ -1,4 +1,4 @@
-import { isProblem } from "@robkit/input";
+import { type InputProblem, isProblem, orThrow, problem } from "@robkit/input";
 import cases from "../conformance.json" with { type: "json" };
 import {
   readAccessRule,
@@ -46,39 +46,42 @@ function oneOf<T extends string>(
   return options.find((option) => option === value);
 }
 
-function readCase(value: unknown, index: number): ConformanceCase {
+function readCase(
+  value: unknown,
+  index: number,
+): ConformanceCase | InputProblem {
   const at = `conformance.json[${String(index)}]`;
   if (typeof value !== "object" || value === null) {
-    throw new Error(`${at} must be an object.`);
+    return problem(`${at} must be an object.`);
   }
   const field = (key: string): unknown =>
     key in value ? Reflect.get(value, key) : undefined;
   const name = field("name");
-  if (typeof name !== "string") throw new Error(`${at} needs a name.`);
-  const refuse = (problem: string) => new Error(`${at} (${name}): ${problem}`);
+  if (typeof name !== "string") return problem(`${at} needs a name.`);
+  const refuse = (what: string) => problem(`${at} (${name}): ${what}`);
 
   const rule = readAccessRule(field("rule"));
   if (isProblem(rule)) {
-    throw refuse('rule must be an access rule, such as {"kind": "open"}.');
+    return refuse('rule must be an access rule, such as {"kind": "open"}.');
   }
   const session = oneOf(sessions, field("session"));
   if (!session) {
-    throw refuse(`session must be one of ${sessions.join(", ")}.`);
+    return refuse(`session must be one of ${sessions.join(", ")}.`);
   }
   const outcome = oneOf(outcomes, field("outcome"));
   if (!outcome) {
-    throw refuse(`outcome must be one of ${outcomes.join(", ")}.`);
+    return refuse(`outcome must be one of ${outcomes.join(", ")}.`);
   }
   const guestRolesField = field("guestRoles");
   const guestRoles =
     guestRolesField === undefined ? undefined : readRoleIds(guestRolesField);
   if (isProblem(guestRoles)) {
-    throw refuse("guestRoles must be a list of role ids, or left out.");
+    return refuse("guestRoles must be a list of role ids, or left out.");
   }
   const otherToken = field("otherToken");
   const other = oneOf(otherTokens, otherToken);
   if (otherToken !== undefined && !other) {
-    throw refuse(
+    return refuse(
       `otherToken must be one of ${otherTokens.join(", ")}, or left out.`,
     );
   }
@@ -92,8 +95,10 @@ function readCase(value: unknown, index: number): ConformanceCase {
   };
 }
 
-/** The cases in `value`, as conformance.json holds them. Throws on a bad one. */
-export function readConformanceCases(value: unknown): ConformanceCase[] {
+/** The cases in `value`, as conformance.json holds them, or the first bad one. */
+export function readConformanceCases(
+  value: unknown,
+): ConformanceCase[] | InputProblem {
   if (!Array.isArray(value)) {
     const holds =
       value === null
@@ -101,12 +106,21 @@ export function readConformanceCases(value: unknown): ConformanceCase[] {
         : typeof value === "object"
           ? "an object"
           : `a ${typeof value}`;
-    throw new Error(
+    return problem(
       `conformance.json must be a list of cases, but it holds ${holds}.`,
     );
   }
-  return value.map(readCase);
+  const read: ConformanceCase[] = [];
+  for (const [index, row] of value.entries()) {
+    const found = readCase(row, index);
+    if (isProblem(found)) return found;
+    read.push(found);
+  }
+  return read;
 }
 
-/** The cases every adapter must pass, the same ones the guard passes. */
-export const conformanceCases = readConformanceCases(cases);
+/**
+ * The cases every adapter must pass, the same ones the guard passes.
+ * conformance.json ships with the guard, so a bad case is a fault in robkit.
+ */
+export const conformanceCases = orThrow(readConformanceCases(cases));

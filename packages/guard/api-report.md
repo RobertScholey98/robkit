@@ -75,5 +75,7 @@ export interface ConformanceCase {
   outcome: Decision["outcome"];
 }
 export const conformanceCases: ConformanceCase[];
-export function readConformanceCases(value: unknown): ConformanceCase[];
+export function readConformanceCases(
+  value: unknown,
+): ConformanceCase[] | InputProblem;
 ```
