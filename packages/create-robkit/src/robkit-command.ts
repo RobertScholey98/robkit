@@ -3,14 +3,13 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { askDev, CommandProblem, isMissing, runCommand } from "@robkit/dev/cli";
-import { isProblem, parseJson, readSlug } from "@robkit/input";
+import { isProblem, readSlug } from "@robkit/input";
 import {
   defaultDevPort,
   defaultDomain,
   install as addresses,
 } from "@robkit/input/addresses";
 import { addApp, readInstallChoices } from "./add.ts";
-import { gitHistory, pushedTo } from "./deploy/affected-apps.ts";
 import { readArgs } from "./args.ts";
 import {
   addCommandFor,
@@ -18,15 +17,8 @@ import {
   appChoicesFromFlags,
   askAdd,
 } from "./add-wizard.ts";
-import { readCoolifyConfig } from "./deploy/coolify-config.ts";
 import { afterAdd, afterMigrate } from "./dev-answers.ts";
-import { deploy } from "./deploy/coolify-deploy.ts";
-import { databaseUrls, deploymentOf } from "./deploy/deployment.ts";
-import {
-  readAppList,
-  readCoolify,
-  readDatabaseUrlsConfig,
-} from "./deploy/env.ts";
+import { deployInstall, printDatabaseUrls } from "./deploy/index.ts";
 import { readRobkitRepo } from "./robkit-repo.ts";
 import { isRobkitCommand, type RobkitCommand } from "./robkit-commands.ts";
 import { finishInstall, installDependencies } from "./set-up.ts";
@@ -97,8 +89,8 @@ process.exitCode = await runCommand(async () => {
     migrate: migrateApp,
     upgrade: upgradeInstall,
     vendor,
-    "database-urls": printDatabaseUrls,
-    deploy: deployInstall,
+    "database-urls": databaseUrls,
+    deploy,
   } satisfies Record<RobkitCommand, () => Promise<number | undefined>>;
   // add() answers anything else with the usage text.
   return (
@@ -146,19 +138,16 @@ async function vendor(): Promise<undefined> {
   );
 }
 
-async function printDatabaseUrls(): Promise<undefined> {
+async function databaseUrls(): Promise<undefined> {
   const { positionals } = readArgs({ allowPositionals: true }, usage);
   if (positionals.length > 1) throw new CommandProblem(usage);
   const root = process.cwd();
+  // Refuses a folder that isn't an install.
   await readInstallChoices(root);
-  const config = readDatabaseUrlsConfig(process.env);
-  if (isProblem(config)) throw new CommandProblem(config.error);
-  for (const [name, url] of await databaseUrls(root, config)) {
-    console.log(`${name}=${url}`);
-  }
+  await printDatabaseUrls(root, process.env, console.log);
 }
 
-async function deployInstall(): Promise<number | undefined> {
+async function deploy(): Promise<number | undefined> {
   const { values, positionals } = readArgs(
     {
       allowPositionals: true,
@@ -172,65 +161,14 @@ async function deployInstall(): Promise<number | undefined> {
   );
   if (positionals.length > 1) throw new CommandProblem(usage);
   const root = process.cwd();
+  // Refuses a folder that isn't an install.
   await readInstallChoices(root);
-  const dryRun = values["dry-run"];
-  const coolify = readCoolify(process.env);
-  if (isProblem(coolify)) throw new CommandProblem(coolify.error);
-  // An install's CI deploys from its first push, before Coolify is set up.
-  if (!coolify && !dryRun) {
-    console.log("COOLIFY_URL is not set, so nothing was deployed.");
-    return;
-  }
-  const configPath = join(root, "coolify.json");
-  if (!existsSync(configPath)) {
-    throw new CommandProblem(
-      "This install has no coolify.json. See docs/deploy.md to set one up.",
-    );
-  }
-  const parsed = parseJson(await readFile(configPath, "utf8"), "coolify.json");
-  const config = isProblem(parsed) ? parsed : readCoolifyConfig(parsed.json);
-  if (isProblem(config)) throw new CommandProblem(config.error);
-  const deployments = await deploymentOf(root, {
-    domain: config.domain,
-    trustedProxy: config.trustedProxy,
-  });
-
-  if (!coolify) {
-    for (const { slug, env } of deployments) {
-      console.log(`${slug}:`);
-      for (const [key, value] of Object.entries(env)) {
-        const shown =
-          "literal" in value ? value.literal : `(shared) ${value.shared}`;
-        console.log(`  ${key}=${shown}`);
-      }
-    }
-    console.log(
-      "Set COOLIFY_URL and COOLIFY_TOKEN to see which apps would deploy and why: the reasons need the host.",
-    );
-    return;
-  }
-  const apps = values.all
-    ? "all"
-    : values.apps === undefined
-      ? "changed"
-      : readAppList(values.apps);
-  if (isProblem(apps)) throw new CommandProblem(apps.error);
-  const history = await gitHistory(root);
-  if (!(await pushedTo(root, config))) {
-    const { branch, repository } = config;
-    throw new CommandProblem(
-      `Coolify builds ${branch} as ${repository} holds it, not this checkout, so robkit deploy runs only from a commit pushed there. This checkout's commit, ${history.head.slice(0, 7)}, isn't on ${branch} at a remote for ${repository}. Push it, or fetch if it's pushed already, then deploy again. A remote counts when its URL ends in ${repository}.`,
-    );
-  }
-  const ok = await deploy({
-    coolify,
-    config,
-    deployments,
-    apps,
-    history,
-    dryRun,
-  });
-  return ok ? 0 : 1;
+  return deployInstall(
+    root,
+    { all: values.all, apps: values.apps, dryRun: values["dry-run"] },
+    process.env,
+    console.log,
+  );
 }
 
 async function add(): Promise<undefined> {
