@@ -111,9 +111,21 @@ export function readOwnTemplate(dir: string): Promise<AppFiles> {
 
 const toJson = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
 
-function editJson(files: AppFiles, path: string, edit: (json: Json) => Json) {
+/**
+ * Rewrites the JSON file at `path` in `files`, which a template robkit ships
+ * holds, or an install's own template that add.ts has checked. `writing`
+ * names what the files make, for the fault if it's missing.
+ */
+function editJson(
+  files: AppFiles,
+  path: string,
+  writing: string,
+  edit: (json: Json) => Json,
+) {
   const text = textIn(files, path);
-  if (text === undefined) throw new Error(`the install has no ${path}`);
+  if (text === undefined) {
+    throw new Error(`Couldn't write ${writing}: its template has no ${path}.`);
+  }
   files.set(path, toJson(edit(jsonObject(text, path))));
 }
 
@@ -159,7 +171,7 @@ export function appFiles<Content extends string | Uint8Array>(
       typeof content === "string" ? titledWith(content, slug) : content,
     ]),
   );
-  editJson(files, "package.json", (json) => ({
+  editJson(files, "package.json", `apps/${slug}`, (json) => ({
     name: `@internal/${slug}-app`,
     ...json,
     ...(Object.keys(manifest).length > 0 && {
@@ -187,7 +199,9 @@ function catalogued(files: Iterable<[string, string]>): string[] {
 function versionOf(repo: RobkitRepo, name: string): string {
   const version = repo.catalog.get(name) ?? repo.packages.get(name)?.version;
   if (version === undefined) {
-    throw new Error(`${name} has no version in robkit's catalog`);
+    throw new Error(
+      `Couldn't write the install's catalog: robkit's own catalog has no version of ${name}, which a template's package.json takes from it.`,
+    );
   }
   return version;
 }
@@ -235,7 +249,7 @@ async function renderSettings(files: Files, repo: RobkitRepo): Promise<void> {
     pnpmSettings,
     await format(workspace.toString(), { filepath: pnpmSettings }),
   );
-  editJson(files, "package.json", (json) => ({
+  editJson(files, "package.json", "the install", (json) => ({
     ...json,
     packageManager: repo.packageManager,
   }));
