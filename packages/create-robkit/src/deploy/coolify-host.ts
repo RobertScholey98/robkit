@@ -1,25 +1,33 @@
 import { CommandProblem } from "@robkit/dev/cli";
 import {
-  fieldOf,
-  readFromCoolify,
-  stringFieldOf,
-  type CoolifyApi,
-} from "./coolify-api.ts";
+  type CoolifyApplication,
+  type NamedResource,
+  readApplications,
+  readEnvironments,
+  readNamedResources,
+  readVariableNames,
+} from "./coolify-answers.ts";
+import { readFromCoolify, type CoolifyApi } from "./coolify-api.ts";
 import type { CoolifyConfig } from "./coolify-config.ts";
 import { whereToFind, type AppDeployment } from "./deployment.ts";
 
 // What robkit deploy looks up on Coolify before it writes anything.
 
-function pick(list: unknown, name: string, kind: string): string {
-  const items: unknown[] = Array.isArray(list) ? list : [];
+/**
+ * The uuid of the one of `items` named `name`, or of the only one there is.
+ *
+ * @throws a {@link CommandProblem} naming what it found, when neither holds
+ */
+function pick(
+  items: readonly NamedResource[],
+  name: string,
+  kind: string,
+): string {
   const chosen =
-    items.find((item) => stringFieldOf(item, "name") === name) ??
+    items.find((item) => item.name === name) ??
     (items.length === 1 ? items[0] : undefined);
-  const uuid = stringFieldOf(chosen, "uuid");
-  if (uuid) return uuid;
-  const names =
-    items.map((item) => stringFieldOf(item, "name") ?? "?").join(", ") ||
-    "none";
+  if (chosen) return chosen.uuid;
+  const names = items.map((item) => item.name).join(", ") || "none";
   throw new CommandProblem(
     `No Coolify ${kind} named ${name}. Found: ${names}.`,
   );
@@ -33,21 +41,18 @@ async function environmentId(
   api: CoolifyApi,
   project: string,
   config: CoolifyConfig,
-): Promise<unknown> {
-  const listed = await readFromCoolify(
+): Promise<string> {
+  const environments = await readFromCoolify(
     api,
     `/projects/${encodeURIComponent(project)}/environments`,
+    readEnvironments,
   );
-  const environments: unknown[] = Array.isArray(listed) ? listed : [];
   const found = environments.find(
-    (environment) => stringFieldOf(environment, "name") === config.environment,
+    (environment) => environment.name === config.environment,
   );
-  const id = fieldOf(found, "id");
-  if (id !== undefined) return id;
+  if (found) return found.id;
   const names =
-    environments
-      .map((environment) => stringFieldOf(environment, "name") ?? "?")
-      .join(", ") || "none";
+    environments.map((environment) => environment.name).join(", ") || "none";
   throw new CommandProblem(
     `The Coolify project ${config.project} has no environment named ${config.environment}. Found: ${names}.`,
   );
@@ -64,13 +69,11 @@ async function requireSharedVariables(
   config: CoolifyConfig,
   needed: readonly string[],
 ): Promise<void> {
-  const listed = await readFromCoolify(
-    api,
-    `/projects/${encodeURIComponent(project)}/environments/${encodeURIComponent(config.environment)}/envs`,
-  );
   const held = new Set(
-    (Array.isArray(listed) ? listed : []).map((variable: unknown) =>
-      stringFieldOf(variable, "key"),
+    await readFromCoolify(
+      api,
+      `/projects/${encodeURIComponent(project)}/environments/${encodeURIComponent(config.environment)}/envs`,
+      readVariableNames,
     ),
   );
   const missing = needed.filter((name) => !held.has(name));
@@ -112,7 +115,7 @@ export interface Host {
    * This install's applications: those in the configured environment, built
    * from the install's repository.
    */
-  applications: unknown[];
+  applications: CoolifyApplication[];
 }
 
 /**
@@ -126,21 +129,20 @@ export interface Host {
 function requireNamesFree(
   config: CoolifyConfig,
   names: readonly string[],
-  ours: readonly unknown[],
-  others: readonly unknown[],
+  ours: readonly CoolifyApplication[],
+  others: readonly CoolifyApplication[],
 ): void {
-  const held = new Set(ours.map((app) => stringFieldOf(app, "name")));
-  const taken = others.filter((app) => {
-    const name = stringFieldOf(app, "name");
-    return name !== undefined && names.includes(name) && !held.has(name);
-  });
+  const held = new Set(ours.map((app) => app.name));
+  const taken = others.filter(
+    ({ name }) => name !== undefined && names.includes(name) && !held.has(name),
+  );
   if (taken.length === 0) return;
   throw new CommandProblem(
     [
       `Coolify's ${config.environment} environment has applications with this install's names, built from another repository, so robkit deploy wrote nothing:`,
       ...taken.map(
         (app) =>
-          `- ${stringFieldOf(app, "name") ?? "?"}, built from ${stringFieldOf(app, "git_repository") ?? "no repository"}`,
+          `- ${app.name ?? "?"}, built from ${app.repository ?? "no repository"}`,
       ),
       `coolify.json names ${config.repository}. If the repository moved, change each application's repository to that in Coolify, then deploy again. If they are another install's, give this install its own project or environment in coolify.json.`,
     ].join("\n"),
@@ -157,11 +159,14 @@ export async function readHost(
   config: CoolifyConfig,
   { shared, names }: { shared: readonly string[]; names: readonly string[] },
 ): Promise<Host> {
-  const [projects, servers, githubApps, applications] = await Promise.all(
-    ["/projects", "/servers", "/github-apps", "/applications"].map((path) =>
-      readFromCoolify(api, path),
-    ),
-  );
+  const named = (what: string) =>
+    readFromCoolify(api, `/${what}`, (json) => readNamedResources(json, what));
+  const [projects, servers, githubApps, listed] = await Promise.all([
+    named("projects"),
+    named("servers"),
+    named("github-apps"),
+    readFromCoolify(api, "/applications", readApplications),
+  ]);
   const target = {
     project_uuid: pick(projects, config.project, "project"),
     server_uuid: pick(servers, config.server, "server"),
@@ -173,19 +178,15 @@ export async function readHost(
   // The token lists every application of its team, so keep to this
   // install's environment and repository. Without each one's environment
   // that can't be told, so nothing is written.
-  const listed: unknown[] = Array.isArray(applications) ? applications : [];
-  if (listed.some((app) => fieldOf(app, "environment_id") == null)) {
+  if (listed.some((app) => app.environment === undefined)) {
     throw new CommandProblem(
       "Coolify listed an application without the environment it belongs to, so robkit deploy can't tell which applications are this install's, and wrote nothing. It needs Coolify 4.3 or later.",
     );
   }
-  // Coolify's JSON may give an id as a number or a string.
-  const here = listed.filter(
-    (app) => String(fieldOf(app, "environment_id")) === String(environment),
-  );
+  const here = listed.filter((app) => app.environment === environment);
   const repository = normalizeRepo(config.repository);
-  const isOurs = (app: unknown) =>
-    normalizeRepo(stringFieldOf(app, "git_repository") ?? "") === repository;
+  const isOurs = (app: CoolifyApplication) =>
+    normalizeRepo(app.repository ?? "") === repository;
   const ours = here.filter(isOurs);
   requireNamesFree(
     config,
@@ -209,10 +210,11 @@ function normalizeRepo(repository: string): string {
  * adopted rather than duplicated. Every app builds the same Dockerfile, so
  * its name tells them apart.
  */
-export function findApp(host: Host, name: string): unknown {
-  const matches = host.applications.filter(
-    (app) => stringFieldOf(app, "name") === name,
-  );
+export function findApp(
+  host: Host,
+  name: string,
+): CoolifyApplication | undefined {
+  const matches = host.applications.filter((app) => app.name === name);
   if (matches.length > 1) {
     throw new CommandProblem(
       `${String(matches.length)} Coolify applications are named ${name}. Delete the extras.`,

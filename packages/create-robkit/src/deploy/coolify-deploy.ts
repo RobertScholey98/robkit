@@ -1,14 +1,18 @@
 import { setTimeout as sleep } from "node:timers/promises";
-import type { Slug } from "@robkit/input";
+import { isProblem, type Slug } from "@robkit/input";
 import type { Print } from "@robkit/input/report";
 import { install } from "@robkit/input/addresses";
+import {
+  type CoolifyApplication,
+  readCreatedUuid,
+  readDeployment,
+  readQueuedDeployment,
+} from "./coolify-answers.ts";
 import {
   callCoolify,
   whatToCheck,
   describeDuration,
   describeFailure,
-  fieldOf,
-  stringFieldOf,
   type CoolifyApi,
   type Coolify,
 } from "./coolify-api.ts";
@@ -21,7 +25,6 @@ import {
 } from "./coolify-host.ts";
 import {
   fullCommit,
-  readRecord,
   recordOf,
   startedOf,
   variablesHash,
@@ -122,7 +125,7 @@ async function syncApps(
 ): Promise<Synced[]> {
   const results: Synced[] = [];
   for (const app of desired) {
-    const found = stringFieldOf(findApp(host, app.settings.name), "uuid");
+    const found = findApp(host, app.settings.name)?.uuid;
     const saved = found
       ? await callCoolify(api, "PATCH", `/applications/${found}`, {
           body: app.settings,
@@ -130,20 +133,21 @@ async function syncApps(
       : await callCoolify(api, "POST", "/applications/private-github-app", {
           body: { ...host.target, instant_deploy: false, ...app.settings },
         });
-    const uuid =
-      found ??
-      (saved.outcome === "answered"
-        ? stringFieldOf(saved.body, "uuid")
-        : undefined);
-    if (saved.outcome === "failed" || !uuid) {
-      const failure =
-        saved.outcome === "answered"
-          ? { detail: "Coolify returned no uuid", check: whatToCheck.coolify }
-          : saved;
+    const doing = found ? "updating it" : "creating it";
+    if (saved.outcome === "failed") {
       results.push({
         slug: app.slug,
         action: "failed",
-        detail: `${found ? "updating it" : "creating it"}: ${describeFailure(failure)}`,
+        detail: `${doing}: ${describeFailure(saved)}`,
+      });
+      continue;
+    }
+    const uuid = found ?? readCreatedUuid(saved.body);
+    if (isProblem(uuid)) {
+      results.push({
+        slug: app.slug,
+        action: "failed",
+        detail: `${doing}: ${uuid.error}`,
       });
       continue;
     }
@@ -193,12 +197,12 @@ function short(commit: string): string {
  */
 async function fromRecord(
   app: Desired,
-  existing: unknown,
+  existing: CoolifyApplication,
   history: History,
   changes: (commit: string) => Promise<Changes>,
   { variablesOnly }: { variablesOnly: boolean },
 ): Promise<Decision> {
-  const record = readRecord(fieldOf(existing, "description"));
+  const { record } = existing;
   if (record.outcome === "none") {
     return { deploy: true, reason: "no record of a finished deploy" };
   }
@@ -316,7 +320,7 @@ function plan(
 function unmatched(host: Host, desired: readonly Desired[]): string[] {
   const names = new Set(desired.map(({ settings }) => settings.name));
   return host.applications.flatMap((application) => {
-    const name = stringFieldOf(application, "name") ?? "?";
+    const name = application.name ?? "?";
     return names.has(name) ? [] : [name];
   });
 }
@@ -351,18 +355,8 @@ async function deployAndWait(
       detail: `queueing its deploy: ${describeFailure(queued)}`,
     };
   }
-  const deployments = fieldOf(queued.body, "deployments");
-  const first: unknown = Array.isArray(deployments)
-    ? deployments[0]
-    : undefined;
-  const deployment = stringFieldOf(first, "deployment_uuid");
-  // Coolify answers 200 even when it queued nothing.
-  if (deployment === undefined) {
-    return {
-      ok: false,
-      detail: `Coolify queued nothing: ${stringFieldOf(first, "message") ?? JSON.stringify(queued.body)}. ${whatToCheck.coolify}`,
-    };
-  }
+  const deployment = readQueuedDeployment(queued.body);
+  if (isProblem(deployment)) return { ok: false, detail: deployment.error };
 
   let last = "queued";
   let misses = 0;
@@ -379,24 +373,27 @@ async function deployAndWait(
         detail: `still ${last} after ${describeDuration(timeoutMs)}. ${whatToCheck.deployment}`,
       };
     }
-    if (result.outcome === "answered") {
+    // An answer robkit can't read counts as none, so three in a row end it.
+    const read =
+      result.outcome === "answered" ? readDeployment(result.body) : result;
+    if (isProblem(read) || "outcome" in read) {
+      if (++misses >= 3) {
+        const why = isProblem(read) ? read.error : describeFailure(read);
+        return { ok: false, detail: `lost track of ${deployment}: ${why}` };
+      }
+    } else {
       misses = 0;
-      last = stringFieldOf(result.body, "status") ?? last;
+      last = read.status;
       if (last === "finished") {
         return {
           ok: true,
           detail: "finished",
-          built: fullCommit(stringFieldOf(result.body, "commit")),
+          built: fullCommit(read.commit),
         };
       }
       if (last === "failed" || last === "cancelled-by-user") {
         return { ok: false, detail: `${last}. ${whatToCheck.deployment}` };
       }
-    } else if (++misses >= 3) {
-      return {
-        ok: false,
-        detail: `lost track of ${deployment}: ${describeFailure(result)}`,
-      };
     }
     // The deadline cutting the sleep short ends the wait: the next turn says so.
     await sleep(intervalMs, undefined, { signal: deadline }).catch(

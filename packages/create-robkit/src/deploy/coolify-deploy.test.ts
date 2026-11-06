@@ -1216,6 +1216,22 @@ describe("deploy's failures", () => {
     );
   });
 
+  it("counts an answer without a status as one it can't read", async () => {
+    const state = host({
+      applications: [existing("core", "c")],
+      answer: (route) =>
+        route.startsWith("GET /deployments/")
+          ? { status: 200, body: { message: "Deployment not found." } }
+          : undefined,
+    });
+
+    const { log } = await run(state, ["core"]);
+
+    expect(log).toContain(
+      "- core: failed, lost track of dep-c: Coolify's answer has no status for the deployment. Check Coolify's own log.",
+    );
+  });
+
   it("names a deployment someone cancelled", async () => {
     const state = host({
       applications: [existing("core", "c")],
