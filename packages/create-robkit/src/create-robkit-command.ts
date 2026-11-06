@@ -22,7 +22,7 @@ function fail(message: string): never {
   throw new CommandProblem(message);
 }
 
-process.exitCode = await runCommand(async () => {
+process.exitCode = await runCommand(async (print) => {
   const { values, positionals } = readArgs(
     {
       allowPositionals: true,
@@ -51,14 +51,14 @@ process.exitCode = await runCommand(async () => {
     ...(install ? [] : ["git init", "pnpm install"]),
     "pnpm dev",
   ];
-  console.log(`Wrote a robkit install in ${dir}. Next:
+  print(`Wrote a robkit install in ${dir}. Next:
 
 ${steps.map((step) => `  ${step}`).join("\n")}
 
 Then open ${hubOrigin}, claim the install as its owner,
 or sign in as a guest with the code test.`);
   if (asked) {
-    console.log(`
+    print(`
 The same install without the questions:
 
   ${commandFor(answers, { install, link })}`);

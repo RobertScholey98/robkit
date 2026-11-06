@@ -1,6 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { CommandProblem } from "@robkit/dev/cli";
 import type { Slug } from "@robkit/input";
+import type { Print } from "@robkit/input/report";
 import { install } from "@robkit/input/addresses";
 import {
   callCoolify,
@@ -317,7 +318,8 @@ export interface DeployOptions {
   /** The apps whose code changed, by slug, or every app. */
   affected: readonly Slug[] | "all";
   fetch?: typeof fetch;
-  log?: (line: string) => void;
+  /** Where the plan and each outcome print. */
+  log: Print;
   /** How long to wait between polls of a deployment. */
   intervalMs?: number;
   /** How long one app's deploy may take, from queueing it to its end. */
@@ -339,7 +341,7 @@ export async function deploy({
   deployments,
   affected,
   fetch: fetchImpl = fetch,
-  log = console.log,
+  log,
   intervalMs = 10_000,
   timeoutMs = 20 * 60_000,
   requestTimeoutMs = 30_000,

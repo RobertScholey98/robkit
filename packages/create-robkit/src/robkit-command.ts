@@ -2,6 +2,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { CommandProblem, runCommand } from "@robkit/dev/cli";
+import type { Print } from "@robkit/input/report";
 import {
   defaultDevPort,
   defaultDomain,
@@ -49,18 +50,21 @@ coolify.json describes it, then deploys core and the apps that changed
 since TURBO_SCM_BASE. Reads COOLIFY_URL and COOLIFY_TOKEN. With --dry-run,
 prints each app's variables and contacts nothing.`;
 
-process.exitCode = await runCommand(async () => {
+process.exitCode = await runCommand(async (print) => {
   const [command] = process.argv.slice(2);
-  const commands: Record<string, () => Promise<number | undefined>> = {
+  const commands: Record<
+    string,
+    (print: Print) => Promise<number | undefined>
+  > = {
     check,
     vendor,
     "database-urls": databaseUrls,
     deploy,
   };
-  return (commands[command ?? ""] ?? add)();
+  return (commands[command ?? ""] ?? add)(print);
 });
 
-async function check(): Promise<number> {
+async function check(print: Print): Promise<number> {
   const { positionals } = readArgs({ allowPositionals: true }, usage);
   if (positionals.length > 1) throw new CommandProblem(usage);
   const root = process.cwd();
@@ -69,11 +73,11 @@ async function check(): Promise<number> {
   // check.ts loads TypeScript, a third of a second, so only check loads it.
   const { checkInstall, describeViolation } = await import("./check.ts");
   const violations = await checkInstall(root);
-  for (const violation of violations) console.log(describeViolation(violation));
+  for (const violation of violations) print(describeViolation(violation));
   return violations.length > 0 ? 1 : 0;
 }
 
-async function vendor(): Promise<undefined> {
+async function vendor(print: Print): Promise<undefined> {
   const { positionals } = readArgs({ allowPositionals: true }, usage);
   if (positionals.length > 1) throw new CommandProblem(usage);
   const root = process.cwd();
@@ -83,21 +87,21 @@ async function vendor(): Promise<undefined> {
   if (existsSync(join(root, "node_modules"))) {
     await installDependencies(root);
   }
-  console.log(
+  print(
     `Packed robkit's packages into ${vendorDir}. Commit it with the install.`,
   );
 }
 
-async function databaseUrls(): Promise<undefined> {
+async function databaseUrls(print: Print): Promise<undefined> {
   const { positionals } = readArgs({ allowPositionals: true }, usage);
   if (positionals.length > 1) throw new CommandProblem(usage);
   const root = process.cwd();
   // Refuses a folder that isn't an install.
   await readInstallChoices(root);
-  await printDatabaseUrls(root, process.env, console.log);
+  await printDatabaseUrls(root, process.env, print);
 }
 
-async function deploy(): Promise<number | undefined> {
+async function deploy(print: Print): Promise<number | undefined> {
   const { values, positionals } = readArgs(
     {
       allowPositionals: true,
@@ -117,11 +121,11 @@ async function deploy(): Promise<number | undefined> {
     root,
     { all: values.all, apps: values.apps, dryRun: values["dry-run"] },
     process.env,
-    console.log,
+    print,
   );
 }
 
-async function add(): Promise<undefined> {
+async function add(print: Print): Promise<undefined> {
   const { values, positionals } = readArgs(
     {
       allowPositionals: true,
@@ -149,13 +153,13 @@ async function add(): Promise<undefined> {
   if (hasDependencies) {
     await installDependencies(root);
   }
-  console.log(`Added apps/${choices.slug}. Next:
+  print(`Added apps/${choices.slug}. Next:
 ${hasDependencies ? "" : "\n  pnpm install"}
   pnpm dev
 
 Then open ${dev.origin(choices.slug)}.`);
   if (asked) {
-    console.log(`
+    print(`
 The same app without the questions:
 
   pnpm ${addCommandFor(choices)}`);
