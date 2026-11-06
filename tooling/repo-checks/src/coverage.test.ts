@@ -8,7 +8,7 @@ import {
   thresholdsBelowCoverage,
   thresholdsIn,
   unexplainedScopeChanges,
-} from "./coverage-thresholds.ts";
+} from "./coverage.ts";
 
 const config = (
   thresholds: string,

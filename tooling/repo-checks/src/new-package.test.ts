@@ -16,7 +16,7 @@ import {
   findUncataloguedDependencies,
   readWorkspaceManifests,
 } from "./catalog.ts";
-import { readWorkspaceCoverage } from "./coverage-thresholds.ts";
+import { readWorkspaceCoverage } from "./coverage.ts";
 import { deadlineProblems, readOutboundCode } from "./deadlines.ts";
 import { examplesIn } from "./doc-examples.ts";
 import {

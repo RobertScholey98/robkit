@@ -12,7 +12,7 @@ import {
   thresholdsBelowCoverage,
   thresholdsIn,
   vitestConfigs,
-} from "./coverage-thresholds.ts";
+} from "./coverage.ts";
 
 const root = execFileSync("git", ["rev-parse", "--show-toplevel"], {
   encoding: "utf8",

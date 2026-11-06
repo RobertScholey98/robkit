@@ -10,7 +10,7 @@ import {
   thresholdsIn,
   unexplainedScopeChanges,
   vitestConfigs,
-} from "./coverage-thresholds.ts";
+} from "./coverage.ts";
 
 const baseRef = process.argv[2];
 if (baseRef === undefined) {
