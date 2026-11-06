@@ -26,10 +26,29 @@ import {
 // deploy brings every application's settings and variables in line with the
 // install, then deploys core and the apps that changed.
 
+/**
+ * An application's settings as robkit sets them, in the names Coolify's
+ * API takes. Coolify leaves any setting not named here as it is.
+ */
+interface ApplicationSettings {
+  name: string;
+  /** The app's address, as Traefik routes it. */
+  domains: string;
+  git_repository: string;
+  git_branch: string;
+  build_pack: "dockerfile";
+  base_directory: string;
+  dockerfile_location: string;
+  ports_exposes: string;
+  health_check_enabled: boolean;
+  is_auto_deploy_enabled: boolean;
+  is_force_https_enabled: boolean;
+}
+
 /** One application as the install wants it on Coolify. */
 interface Desired {
   slug: Slug;
-  settings: Record<string, string | boolean>;
+  settings: ApplicationSettings;
   envs: {
     key: string;
     value: string;
@@ -92,7 +111,7 @@ function findApp(
   applications: unknown[],
   desired: Desired,
 ): string | undefined {
-  const repo = normalizeRepo(String(desired.settings.git_repository));
+  const repo = normalizeRepo(desired.settings.git_repository);
   const matches = applications.filter(
     (app) =>
       normalizeRepo(stringFieldOf(app, "git_repository") ?? "") === repo &&
@@ -100,7 +119,7 @@ function findApp(
   );
   if (matches.length > 1) {
     throw new CommandProblem(
-      `${String(matches.length)} Coolify applications are named ${String(desired.settings.name)}. Delete the extras.`,
+      `${String(matches.length)} Coolify applications are named ${desired.settings.name}. Delete the extras.`,
     );
   }
   return stringFieldOf(matches[0], "uuid");
