@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { CommandProblem } from "@robkit/dev/cli";
-import type { Slug } from "@robkit/input";
+import { isProblem, problem, type Slug } from "@robkit/input";
 import type { Print } from "@robkit/input/report";
 import { install } from "@robkit/input/addresses";
 import {
@@ -8,12 +8,19 @@ import {
   whatToCheck,
   describeDuration,
   describeFailure,
-  fieldOf,
   readFromCoolify,
-  stringFieldOf,
   type CoolifyApi,
   type Coolify,
 } from "./coolify-api.ts";
+import {
+  readApplications,
+  readCreatedUuid,
+  readDeploymentStatus,
+  readNamedResources,
+  readQueuedDeployment,
+  type CoolifyApplication,
+  type NamedResource,
+} from "./coolify-answers.ts";
 import type { CoolifyConfig } from "./coolify-config.ts";
 import {
   containerPort,
@@ -108,33 +115,29 @@ function normalizeRepo(repository: string): string {
  * the same Dockerfile, so its name tells them apart.
  */
 function findApp(
-  applications: unknown[],
+  applications: CoolifyApplication[],
   desired: Desired,
 ): string | undefined {
   const repo = normalizeRepo(desired.settings.git_repository);
   const matches = applications.filter(
     (app) =>
-      normalizeRepo(stringFieldOf(app, "git_repository") ?? "") === repo &&
-      stringFieldOf(app, "name") === desired.settings.name,
+      normalizeRepo(app.repository ?? "") === repo &&
+      app.name === desired.settings.name,
   );
   if (matches.length > 1) {
     throw new CommandProblem(
       `${String(matches.length)} Coolify applications are named ${desired.settings.name}. Delete the extras.`,
     );
   }
-  return stringFieldOf(matches[0], "uuid");
+  return matches[0]?.uuid;
 }
 
-function pick(list: unknown, name: string, kind: string): string {
-  const items: unknown[] = Array.isArray(list) ? list : [];
+function pick(items: NamedResource[], name: string, kind: string): string {
   const chosen =
-    items.find((item) => stringFieldOf(item, "name") === name) ??
+    items.find((item) => item.name === name) ??
     (items.length === 1 ? items[0] : undefined);
-  const uuid = stringFieldOf(chosen, "uuid");
-  if (uuid) return uuid;
-  const names =
-    items.map((item) => stringFieldOf(item, "name") ?? "?").join(", ") ||
-    "none";
+  if (chosen) return chosen.uuid;
+  const names = items.map((item) => item.name).join(", ") || "none";
   throw new CommandProblem(
     `No Coolify ${kind} named ${name}. Found: ${names}.`,
   );
@@ -154,18 +157,22 @@ async function syncApps(
   config: CoolifyConfig,
   desired: Desired[],
 ): Promise<Synced[]> {
-  const [projects, servers, githubApps, applications] = await Promise.all(
-    ["/projects", "/servers", "/github-apps", "/applications"].map((path) =>
-      readFromCoolify(api, path),
-    ),
-  );
+  const named = (path: string) =>
+    readFromCoolify(api, path, (json) =>
+      readNamedResources(json, path.slice(1)),
+    );
+  const [projects, servers, githubApps, existing] = await Promise.all([
+    named("/projects"),
+    named("/servers"),
+    named("/github-apps"),
+    readFromCoolify(api, "/applications", readApplications),
+  ]);
   const target = {
     project_uuid: pick(projects, config.project, "project"),
     server_uuid: pick(servers, config.server, "server"),
     github_app_uuid: pick(githubApps, config.githubApp, "GitHub App"),
     environment_name: config.environment,
   };
-  const existing: unknown[] = Array.isArray(applications) ? applications : [];
 
   const results: Synced[] = [];
   for (const app of desired) {
@@ -178,19 +185,14 @@ async function syncApps(
           body: { ...target, instant_deploy: false, ...app.settings },
         });
     const uuid =
-      found ??
-      (saved.outcome === "answered"
-        ? stringFieldOf(saved.body, "uuid")
-        : undefined);
-    if (saved.outcome === "failed" || !uuid) {
-      const failure =
-        saved.outcome === "answered"
-          ? { detail: "Coolify returned no uuid", check: whatToCheck.coolify }
-          : saved;
+      saved.outcome === "failed"
+        ? problem(describeFailure(saved))
+        : (found ?? readCreatedUuid(saved.body));
+    if (isProblem(uuid)) {
       results.push({
         slug: app.slug,
         action: "failed",
-        detail: `${found ? "updating it" : "creating it"}: ${describeFailure(failure)}`,
+        detail: `${found ? "updating it" : "creating it"}: ${uuid.error}`,
       });
       continue;
     }
@@ -282,18 +284,8 @@ async function deployAndWait(
       detail: `queueing its deploy: ${describeFailure(queued)}`,
     };
   }
-  const deployments = fieldOf(queued.body, "deployments");
-  const first: unknown = Array.isArray(deployments)
-    ? deployments[0]
-    : undefined;
-  const deployment = stringFieldOf(first, "deployment_uuid");
-  // Coolify answers 200 even when it queued nothing.
-  if (deployment === undefined) {
-    return {
-      ok: false,
-      detail: `Coolify queued nothing: ${stringFieldOf(first, "message") ?? JSON.stringify(queued.body)}. ${whatToCheck.coolify}`,
-    };
-  }
+  const deployment = readQueuedDeployment(queued.body);
+  if (isProblem(deployment)) return { ok: false, detail: deployment.error };
 
   let last = "queued";
   let misses = 0;
@@ -310,9 +302,13 @@ async function deployAndWait(
         detail: `still ${last} after ${describeDuration(timeoutMs)}. ${whatToCheck.deployment}`,
       };
     }
-    if (result.outcome === "answered") {
+    const status =
+      result.outcome === "failed"
+        ? problem(describeFailure(result))
+        : readDeploymentStatus(result.body);
+    if (!isProblem(status)) {
       misses = 0;
-      last = stringFieldOf(result.body, "status") ?? last;
+      last = status;
       if (last === "finished") return { ok: true, detail: "finished" };
       if (last === "failed" || last === "cancelled-by-user") {
         return { ok: false, detail: `${last}. ${whatToCheck.deployment}` };
@@ -320,7 +316,7 @@ async function deployAndWait(
     } else if (++misses >= 3) {
       return {
         ok: false,
-        detail: `lost track of ${deployment}: ${describeFailure(result)}`,
+        detail: `lost track of ${deployment}: ${status.error}`,
       };
     }
     // The deadline cutting the sleep short ends the wait: the next turn says so.
