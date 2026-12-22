@@ -12,9 +12,7 @@ import { whereToFind, type AppDeployment } from "./deployment.ts";
 
 function pick(list: unknown, name: string, kind: string): string {
   const items: unknown[] = Array.isArray(list) ? list : [];
-  const chosen =
-    items.find((item) => stringFieldOf(item, "name") === name) ??
-    (items.length === 1 ? items[0] : undefined);
+  const chosen = items.find((item) => stringFieldOf(item, "name") === name);
   const uuid = stringFieldOf(chosen, "uuid");
   if (uuid) return uuid;
   const names =
