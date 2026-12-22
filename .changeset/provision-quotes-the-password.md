@@ -2,4 +2,4 @@
 "@robkit/provision": patch
 ---
 
-`provisionDatabase` writes the password it is given into its statement as a quoted string constant. A password with a quote in it broke the statement, which runs as a superuser. robkit's own callers pass hex, so no install was affected.
+A password with a quote in it no longer breaks the statement that `provisionDatabase` runs, as a superuser, to make or change a role. The statement contains only the password's SCRAM-SHA-256 verifier, never the password. robkit's own callers pass hex, so no install was affected.
