@@ -4,7 +4,11 @@ import { Hono } from "hono";
 import { api } from "../api.ts";
 import type { Visits } from "../visits.ts";
 
-/** Visits kept in a list, latest last, in place of the database. */
+/**
+ * Visits kept in a list, in place of the database. `latest` takes the list's
+ * order for time order, so a test that pushes to `recorded` pushes the
+ * earliest visit first.
+ */
 export function visitsInMemory(): Visits & {
   recorded: { by: string; at: Date }[];
 } {

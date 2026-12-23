@@ -3,7 +3,7 @@ import { PageCard } from "./layout.tsx";
 
 const route = getRouteApi("/visits");
 
-/** When whoever is asking last visited, in their own time zone. */
+/** The viewer's latest visits, newest first, in the browser's time zone. */
 export function LatestVisits() {
   const { latest } = route.useLoaderData();
 

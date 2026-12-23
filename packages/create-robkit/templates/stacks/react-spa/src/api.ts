@@ -4,17 +4,19 @@ import type { Visits } from "./visits.ts";
 
 /**
  * The app's API, which the server answers under /api. Its routes read the
- * viewer the guard set, and store visits through `visits`, which the
- * server passes and a test stands in for.
+ * viewer the guard set, and store visits through `visits`. The server
+ * passes one backed by the database, and a test one backed by a list.
  *
  * Chain each route onto the one before it. The page's client, in
- * src/client/api.ts, gets its types from what this returns.
+ * src/client/api.ts, gets its types from what this returns, so it can't see
+ * a route added in a statement of its own.
  */
 export function api(visits: Visits) {
   return (
     new Hono<GuardedEnv>()
-      // Who is asking, and how many visits they have made. A GET changes
-      // nothing, since the guard can't protect one from another app's link.
+      // Who is asking, and how many visits they have made. Neither GET
+      // records anything. The guard refuses another app's POST, but it
+      // can't refuse a link, which sends a GET.
       .get("/me", async (c) => {
         const { viewer } = c.var;
         const viewerId = visitorId(viewer);
@@ -39,7 +41,10 @@ export function api(visits: Visits) {
 /** The API's routes, with what each takes and answers. */
 export type Api = ReturnType<typeof api>;
 
-/** Whose visits these are: the viewer's id, or "nobody" in an open app. */
+/**
+ * The id visits are kept under. Everyone who isn't signed in, which only an
+ * open app lets through, shares "nobody".
+ */
 function visitorId(viewer: Viewer): string {
   return viewer.kind === "nobody" ? "nobody" : viewer.id;
 }

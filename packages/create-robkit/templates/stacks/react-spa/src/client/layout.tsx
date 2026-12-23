@@ -42,7 +42,7 @@ export function PageCard({
   );
 }
 
-/** Shows while a page's loader takes more than a second. */
+/** Shows once a page's loader has run for a second. */
 export function Loading() {
   return (
     <p role="status" className="text-muted-foreground">

@@ -17,11 +17,11 @@ const app = new Hono<ServerEnv>();
 // admin.
 app.use(guarded());
 
-// The API stores visits in the database. A test passes its own.
+// The API, with visits kept in the database.
 app.route("/api", api(visits));
 
-// A call to no route, or a script an older build had, is a 404, not the
-// page.
+// A GET for a route the API doesn't have, or for a script only an older
+// build had, is a 404, not the page.
 app.get("/api/*", (c) => c.notFound());
 app.get("/assets/*", (c) => c.notFound());
 
