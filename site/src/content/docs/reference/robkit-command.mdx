@@ -28,7 +28,7 @@ Every command refuses a folder with no `robkit.json`, which init writes, and say
 
 Adds an app to `apps/<name>`, from a stack's template or your install's own. With no options it asks for each, and then prints the same command with options. With any option it asks nothing, and needs the name.
 
-- `--stack <stack>`. The stack, one of `start`, `react-hono`, `express`, `next` or `go`. By default, `start`.
+- `--stack <stack>`. The stack, one of `start`, `react-hono`, `react-spa`, `express`, `next` or `go`. By default, `start`.
 - `--access <rule>`. Who may open the app, `owner` for only you, `open` for anyone signed in or not, or `roles` for some guests. By default, `owner`.
 - `--roles <role,...>`. The guest roles that may open it, with `--access roles` only.
 - `--icon <emoji>`. The emoji the hub's launcher shows for it. By default, 📦.

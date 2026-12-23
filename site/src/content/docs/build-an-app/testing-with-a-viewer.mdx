@@ -38,6 +38,16 @@ Each TypeScript adapter has a `/testing` entry for tests only. Its `owner()`, `g
     `guardedAs` checks nothing, so the test covers none of the guard's work, such as the session, the access rule or a write from another origin. It imports `src/routes.tsx`, never `src/server.tsx`, whose `guarded()` stops the run without the app's settings.
 
   </Fragment>
+  <Fragment slot="react-spa">
+    `appAs` in `src/test/app-as.ts` mounts the API behind `guardedAs(viewer)` from `@robkit/hono/testing`, where the server puts `guarded()`. One test sends the API requests:
+
+    <TemplateFile path="stacks/react-spa/src/api.test.ts" />
+
+    Another, `src/client/app.test.tsx`, draws the page in happy-dom and answers its calls from the same API, so it tests both together.
+
+    `guardedAs` checks nothing, so neither test covers the guard's work, such as the session, the access rule or a write from another origin. Neither imports `src/server.ts`, whose `guarded()` stops the run without the app's settings.
+
+  </Fragment>
   <Fragment slot="express">
     The test mounts the routes behind `guardedAs(viewer)` from `@robkit/express/testing`, where the server puts `guarded()`, and sends them requests on a loopback port:
 

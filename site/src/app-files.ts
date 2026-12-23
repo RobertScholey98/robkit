@@ -288,6 +288,81 @@ export const appFiles = {
   "react-hono": serverApp(
     "The Hono server. The guard runs first, then the routes.",
   ),
+  "react-spa": [
+    { name: "index.html", about: "The page's HTML, which loads the client." },
+    {
+      name: "src/",
+      about: "The app's code.",
+      children: [
+        { name: "schema.ts", about: "The app's tables." },
+        {
+          name: "database.ts",
+          about: "Connects to the app's own schema, on first use.",
+        },
+        { name: "visits.ts", about: "The example's queries." },
+        { name: "api.ts", about: "The API's routes, and their types." },
+        {
+          name: "api.test.ts",
+          about: "Tests the API as the owner, a guest and nobody.",
+        },
+        {
+          name: "server.ts",
+          about:
+            "The Hono server. The guard runs first, then the API, then the page.",
+        },
+        { name: "serve.ts", about: "Serves the built app in production." },
+        {
+          name: "client/",
+          about: "The page, which runs in the browser.",
+          children: [
+            { name: "main.tsx", about: "Draws the page's router." },
+            {
+              name: "router.tsx",
+              about: "The page's routes, and the API call each one loads with.",
+            },
+            { name: "api.ts", about: "Calls the API, typed from its routes." },
+            {
+              name: "layout.tsx",
+              about:
+                "What every page shares, and what shows when one can't load.",
+            },
+            {
+              name: "home.tsx",
+              about: "The page at /: who is asking, and their visits.",
+            },
+            {
+              name: "latest-visits.tsx",
+              about: "The page at /visits.",
+            },
+            {
+              name: "app.test.tsx",
+              about: "Tests the pages in happy-dom, against the real API.",
+            },
+            {
+              name: "styles.css",
+              about: "Tailwind, with the install's shared UI kit and look.",
+            },
+          ],
+        },
+        {
+          name: "test/",
+          about: "What both tests share.",
+          children: [
+            {
+              name: "app-as.ts",
+              about: "The API as a viewer, with visits kept in a list.",
+            },
+          ],
+        },
+      ],
+    },
+    ...drizzleFiles,
+    {
+      name: "vite.config.ts",
+      about: "Runs the app under pnpm dev, and builds the page.",
+    },
+    ...appRootFiles,
+  ],
   express: serverApp("The Express app. The guard runs first, then the routes."),
 } satisfies Partial<Record<Stack, TreeEntry[]>>;
 

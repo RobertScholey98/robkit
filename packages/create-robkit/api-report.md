@@ -55,6 +55,10 @@ export const stacks: readonly [
     readonly label: "React + Hono";
   },
   {
+    readonly value: "react-spa";
+    readonly label: "React SPA + Hono";
+  },
+  {
     readonly value: "express";
     readonly label: "React + Express";
   },

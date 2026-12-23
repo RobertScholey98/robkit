@@ -353,7 +353,7 @@ describe("init with --stack", () => {
     [["--stack", "start"], "Usage: npm create robkit [folder]"],
     [
       ["my-app", "--stack", "rails"],
-      "--stack rails isn't an option. Choose from: start, react-hono, express, next, go.",
+      "--stack rails isn't an option. Choose from: start, react-hono, react-spa, express, next, go.",
     ],
   ])("refuses %j", async (args, message) => {
     const cwd = await mkdtemp(join(tmpdir(), "robkit-"));

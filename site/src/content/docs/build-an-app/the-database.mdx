@@ -42,6 +42,14 @@ An app gets a database when its `package.json` has a `migrate` script. Every app
     `src/visits.ts` holds the example's queries. `drizzle/` holds the migrations.
 
   </Fragment>
+  <Fragment slot="react-spa">
+    Your app talks to Postgres with Drizzle. `src/schema.ts` declares the tables, and `src/database.ts` connects with `appDatabase(schema)` from `@robkit/drizzle`, on first use:
+
+    <TemplateFile path="stacks/react-spa/src/database.ts" />
+
+    `src/visits.ts` holds the example's queries. `drizzle/` holds the migrations.
+
+  </Fragment>
   <Fragment slot="express">
     Your app talks to Postgres with Drizzle. `src/schema.ts` declares the tables, and `src/database.ts` connects with `appDatabase(schema)` from `@robkit/drizzle`, on first use:
 
@@ -97,6 +105,29 @@ This adds a table of notes to an app named `notes`. Run `pnpm dev` in one termin
 
   </Fragment>
   <Fragment slot="react-hono">
+    Declare the table in `src/schema.ts`, beside the example's. Use `pgTable`, never `pgSchema`. The role can use only its own schema.
+
+    ```ts title="apps/notes/src/schema.ts"
+    import { pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
+
+    export const note = pgTable("note", {
+      id: serial().primaryKey(),
+      author: text().notNull(),
+      body: text().notNull(),
+      at: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    });
+    ```
+
+    Then write the migration, in the app's folder:
+
+    ```sh app
+    pnpm db:generate
+    ```
+
+    It writes the next file in `drizzle/`. Commit it.
+
+  </Fragment>
+  <Fragment slot="react-spa">
     Declare the table in `src/schema.ts`, beside the example's. Use `pgTable`, never `pgSchema`. The role can use only its own schema.
 
     ```ts title="apps/notes/src/schema.ts"

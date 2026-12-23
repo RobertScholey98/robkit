@@ -832,6 +832,10 @@ describe("generateInstall", () => {
       viewer: "c.var.viewer",
       core: "process.env.ROBKIT_CORE_URL",
     },
+    "react-spa": {
+      viewer: "c.var.viewer",
+      core: "process.env.ROBKIT_CORE_URL",
+    },
     express: {
       viewer: "res.locals.viewer",
       core: "process.env.ROBKIT_CORE_URL",
@@ -990,6 +994,12 @@ describe("appFiles", () => {
   > = {
     "react-hono": {
       file: "src/routes.tsx",
+      title: "<title>notes</title>",
+      viewport:
+        '<meta name="viewport" content="width=device-width, initial-scale=1" />',
+    },
+    "react-spa": {
+      file: "index.html",
       title: "<title>notes</title>",
       viewport:
         '<meta name="viewport" content="width=device-width, initial-scale=1" />',

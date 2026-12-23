@@ -13,7 +13,7 @@ import { exampleSlug } from "./install.ts";
 
 /**
  * What the owner saw calling the example's server from its page: Start's
- * server function, or the Go example's API.
+ * server function, or the Go or React SPA example's API.
  */
 export interface ServerFunctionJourney {
   /** The visit count on the page, then after one call with a live session. */
@@ -86,7 +86,8 @@ export async function serverFunctionJourney({
 
 /**
  * The server function journey, as a test of `dev`. It runs only when `runs`
- * says the example calls its server from its page, as Start's and Go's do.
+ * says the example calls its server from its page, as Start's, Go's and the
+ * React SPA's do.
  */
 export function testServerFunctionJourney(dev: DevStack, runs: boolean): void {
   it.runIf(runs)(
