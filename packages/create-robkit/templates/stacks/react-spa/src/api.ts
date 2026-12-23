@@ -1,6 +1,6 @@
-import type { GuardedEnv, Viewer } from "@robkit/hono";
+import type { GuardedEnv } from "@robkit/hono";
 import { Hono } from "hono";
-import type { Visits } from "./visits.ts";
+import { visitorId, type Visits } from "./visits.ts";
 
 /**
  * The app's API, served under /api.
@@ -21,33 +21,23 @@ export function api(visits: Visits) {
       // not its link, and a link sends a GET.
       .get("/me", async (c) => {
         const { viewer } = c.var;
-        const viewerId = visitorId(viewer);
         return c.json({
           kind: viewer.kind,
-          viewerId,
-          visits: await visits.count(viewerId),
+          viewerId: visitorId(viewer),
+          visits: await visits.count(viewer),
         });
       })
       .get("/visits", async (c) =>
-        c.json({ latest: await visits.latest(visitorId(c.var.viewer)) }),
+        c.json({ latest: await visits.latest(c.var.viewer) }),
       )
       // Records a visit, and answers how many that makes.
       .post("/visits", async (c) => {
-        const viewerId = visitorId(c.var.viewer);
-        await visits.record(viewerId);
-        return c.json({ visits: await visits.count(viewerId) });
+        const { viewer } = c.var;
+        await visits.record(viewer);
+        return c.json({ visits: await visits.count(viewer) });
       })
   );
 }
 
 /** The API's routes, with what each takes and answers. */
 export type Api = ReturnType<typeof api>;
-
-/**
- * The id visits are kept under.
- *
- * Signed-out visitors all share "nobody". Only an open app lets them in.
- */
-function visitorId(viewer: Viewer): string {
-  return viewer.kind === "nobody" ? "nobody" : viewer.id;
-}

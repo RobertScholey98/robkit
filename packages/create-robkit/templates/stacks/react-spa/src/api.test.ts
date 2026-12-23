@@ -35,6 +35,24 @@ describe("the API", () => {
     expect(visits.recorded.map(({ by }) => by)).toEqual(["code-1"]);
   });
 
+  it("keeps visits with a guest's access code when their roles change", async () => {
+    const visits = visitsInMemory();
+    const first = appAs(guest({ id: "a", roles: ["family"] }), visits);
+    await first.request("/api/visits", { method: "POST" });
+
+    const other = appAs(guest({ id: "b", roles: ["family"] }), visits);
+    const separate = await other.request("/api/visits");
+    expect(await separate.json()).toEqual({ latest: [] });
+
+    const returning = appAs(guest({ id: "a", roles: ["friends"] }), visits);
+    const me = await returning.request("/api/me");
+    expect(await me.json()).toEqual({
+      kind: "guest",
+      viewerId: "a",
+      visits: 1,
+    });
+  });
+
   it("lists a viewer's own visits, latest first", async () => {
     const visits = visitsInMemory();
     visits.recorded.push(

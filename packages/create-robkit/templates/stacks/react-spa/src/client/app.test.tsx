@@ -87,7 +87,7 @@ describe("the home page", () => {
 describe("the router", () => {
   it("opens the latest visits at their own address", async () => {
     const visits = visitsInMemory();
-    await visits.record("owner-1");
+    await visits.record(owner());
     answerFrom(appAs(owner(), visits));
     open("/visits");
 
