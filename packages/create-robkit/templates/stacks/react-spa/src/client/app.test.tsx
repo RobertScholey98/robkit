@@ -28,8 +28,8 @@ function open(path: string) {
 }
 
 beforeEach(() => {
-  // The page and its router report a failed call to the console, and some
-  // tests fail calls on purpose.
+  // Keep the console quiet. Some tests fail calls on purpose, and the page
+  // and router log each failure.
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   vi.spyOn(console, "warn").mockImplementation(() => undefined);
 });

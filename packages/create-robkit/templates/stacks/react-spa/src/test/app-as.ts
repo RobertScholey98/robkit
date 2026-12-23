@@ -5,9 +5,10 @@ import { api } from "../api.ts";
 import type { Visits } from "../visits.ts";
 
 /**
- * Visits kept in a list, in place of the database. `latest` takes the list's
- * order for time order, so a test that pushes to `recorded` pushes the
- * earliest visit first.
+ * A stand-in for the database. Keeps visits in a list.
+ *
+ * Pushing to `recorded` yourself? Add the oldest visit first. `latest`
+ * trusts the list's order.
  */
 export function visitsInMemory(): Visits & {
   recorded: { by: string; at: Date }[];

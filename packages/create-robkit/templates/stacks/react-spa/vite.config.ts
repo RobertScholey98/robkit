@@ -4,12 +4,16 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
-// robkit() sets the dev server up behind pnpm dev's proxy. Every request
-// but Vite's own goes through the Hono app, so the guard sees page loads.
-// src/server.ts has Vite fill in index.html, which adds Vite's client
-// script, so devServer() is told not to add it a second time. vite build
-// writes the page to dist/index.html and its scripts and styles to
-// dist/assets.
+// Under pnpm dev:
+// - robkit() puts the dev server behind pnpm dev's proxy.
+// - Every request except Vite's own goes through the Hono app, so the guard
+//   sees page loads.
+// - injectClientScript is off because src/server.ts already adds Vite's
+//   client script. On would add it twice.
+//
+// vite build writes:
+// - the page to dist/index.html
+// - scripts and styles to dist/assets
 export default defineConfig({
   plugins: [
     robkit(),

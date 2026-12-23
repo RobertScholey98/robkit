@@ -1,7 +1,7 @@
 import { pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
 
-// Tables named without a schema land in the app's own: its role has that
-// schema first on its search path.
+// A table with no schema named goes in the app's own schema. The app's
+// database role looks there first.
 
 /** One row per visit recorded, by whoever pressed "Visit again". */
 export const visit = pgTable("visit", {

@@ -8,9 +8,11 @@ import { PageCard } from "./layout.tsx";
 const route = getRouteApi("/");
 
 /**
- * Says who is asking, counts their visits, and records another when asked.
- * The button is off while a call is out. A failed call says so and keeps
- * the count.
+ * The home page. Shows who is asking and their visit count.
+ *
+ * "Visit again" records a visit:
+ * - while sending, the button is off
+ * - if it fails, an error shows and the count stays
  */
 export function Home() {
   const { kind, viewerId, visits } = route.useLoaderData();

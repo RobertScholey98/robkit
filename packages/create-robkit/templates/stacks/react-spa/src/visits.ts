@@ -3,8 +3,10 @@ import { database } from "./database.ts";
 import { visit } from "./schema.ts";
 
 /**
- * What the API stores visits through. The server passes `visits`, below,
- * and a test passes its own, so it needs no database.
+ * How the API stores and reads visits.
+ *
+ * - Server: passes `visits`, below.
+ * - Test: passes its own, so it needs no database.
  */
 export interface Visits {
   /** Records a visit by `viewerId`. */

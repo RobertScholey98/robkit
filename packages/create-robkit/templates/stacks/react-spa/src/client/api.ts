@@ -3,9 +3,10 @@ import { hc } from "hono/client";
 import type { Api } from "../api.ts";
 
 /**
- * Calls the app's API, typed from its routes in src/api.ts, so a route
- * that changes what it answers fails `pnpm typecheck` in the page that
- * reads it. When the session has lapsed, `sessionFetch` sends the browser
- * to sign in and back to the page.
+ * The page's way to call the API.
+ *
+ * - Typed from src/api.ts. Change what a route answers, and `pnpm typecheck`
+ *   fails in the page that reads it.
+ * - Session lapsed? `sessionFetch` sends the browser to sign in, then back.
  */
 export const api = hc<Api>("/api", { fetch: sessionFetch });

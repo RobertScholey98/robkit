@@ -12,22 +12,24 @@ interface ServerEnv extends GuardedEnv {
 
 const app = new Hono<ServerEnv>();
 
-// The guard reads the app's slug and core's address, which pnpm dev and
-// robkit deploy set. The rule is the one the owner set for this app in
-// admin.
+// The guard decides who gets in, by the rule the owner set in admin.
+// pnpm dev and robkit deploy give it the app's slug and core's address.
 app.use(guarded());
 
 // The API, with visits kept in the database.
 app.route("/api", api(visits));
 
-// A GET for a route the API doesn't have, or for a script only an older
-// build had, is a 404, not the page.
+// These are 404s, not the page:
+// - a GET for an API route that doesn't exist
+// - a GET for a script only an older build had
 app.get("/api/*", (c) => c.notFound());
 app.get("/assets/*", (c) => c.notFound());
 
-// Every other address gets the page, whose router draws what is there, so
-// a link into the app opens. Under pnpm dev, Vite fills in index.html. In
-// production, the page is the one vite build wrote.
+// Every other address gets the page. The page's router picks what to draw,
+// so links into the app work.
+//
+// - pnpm dev: Vite fills in index.html.
+// - Production: serve the file vite build wrote.
 app.get("*", async (c) => {
   const { vite } = c.env;
   return c.html(

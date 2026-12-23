@@ -10,9 +10,14 @@ import { Home } from "./home.tsx";
 import { LatestVisits } from "./latest-visits.tsx";
 import { Failed, Layout, Loading, NotFound } from "./layout.tsx";
 
-// The page's routes. A loader calls the API before its page draws, and
-// parseResponse throws when the call fails, which draws Failed. To add a
-// page, add its route here and to routeTree.
+// The page's routes.
+//
+// How a page loads:
+// 1. Its loader calls the API.
+// 2. The page draws. If the call failed, parseResponse throws and Failed
+//    draws.
+//
+// To add a page: add its route below, then add it to routeTree.
 
 const root = createRootRoute({
   component: Layout,
