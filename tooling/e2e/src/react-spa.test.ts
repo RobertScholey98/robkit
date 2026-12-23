@@ -1,5 +1,4 @@
 import { describeJourneys } from "./install-journeys.ts";
 
-// The React SPA calls its API from its page with sessionFetch, so the server
-// function journey runs too.
+// serverFunction is on because this page calls its API with sessionFetch.
 describeJourneys("react-spa", { serverFunction: true });

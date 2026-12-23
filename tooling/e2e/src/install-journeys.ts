@@ -75,9 +75,9 @@ export interface JourneyOptions {
    */
   roles?: boolean;
   /**
-   * Whether the example calls its server from its page with sessionFetch, as
-   * Start's server function and the Go and React SPA examples' APIs do, so
-   * the server function journey runs. A stack's own test file says.
+   * True runs the server function journey. Set it when the example's page
+   * calls its server with sessionFetch (Start, Go, React SPA). Each stack's
+   * test file sets it.
    */
   serverFunction?: boolean;
   /**
@@ -86,10 +86,12 @@ export interface JourneyOptions {
    */
   lapsedCalls?: boolean;
   /**
-   * How the example's page posts to its server: `fetch` from a script, as
-   * Go's, Next's, Start's and the React SPA's do, or `form`, as
-   * React + Hono's and Express's do. A sibling app's page posts the same and
-   * is refused.
+   * How the example's page posts to its server.
+   *
+   * - `fetch`: Go, Next, Start, React SPA.
+   * - `form`: React + Hono, Express.
+   *
+   * A sibling app's page posts the same way, and is refused.
    */
   posts?: Posts;
   /**

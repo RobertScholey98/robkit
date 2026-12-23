@@ -309,9 +309,9 @@ describe("the default install in production", () => {
         ]),
       ),
     );
-    // It builds five images, which hasn't been timed. Four took 215 to 245
-    // seconds on a usual CI runner and over 300 on a slow one, so it gets
-    // the hooks' limit.
+    // Long limit, the same as the hooks', because this builds five images.
+    // - Four images: 215 to 245 s on a usual CI runner, over 300 on a slow one.
+    // - Five images: not timed yet.
   }, 900_000);
 
   it.each(later)(

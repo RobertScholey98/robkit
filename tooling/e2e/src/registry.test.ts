@@ -21,8 +21,9 @@ import {
 } from "./registry.ts";
 
 /**
- * The apps robkit add gives the install, one on each stack listed here.
- * The example is on Start. No app is on React SPA + Hono.
+ * The apps robkit add gives the install. The example is on Start.
+ *
+ * Not covered: React SPA + Hono.
  */
 const added = [
   // useDevStack waits for an app with this slug.
