@@ -118,7 +118,7 @@ export const exceptions: Exceptions = {
     },
     {
       word: "middleware",
-      file: "packages/{hono,express,start,vite,create-robkit/templates/stacks/{react-hono,express}}/**",
+      file: "packages/{hono,express,start,vite,create-robkit/templates/stacks/{react-hono,react-spa,express}}/**",
       text: "middleware",
       why: "Hono's, Express's, Vite's and TanStack Start's word for what an adapter hands them.",
     },

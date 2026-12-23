@@ -418,6 +418,7 @@ describe("generateInstall", () => {
       "stacks/go/vite.config.ts",
       "stacks/next/next.config.ts",
       "stacks/react-hono/vite.config.ts",
+      "stacks/react-spa/vite.config.ts",
       "stacks/start/vite.config.ts",
     ]);
     expect(
@@ -453,6 +454,7 @@ describe("generateInstall", () => {
       "stacks/express",
       "stacks/go",
       "stacks/react-hono",
+      "stacks/react-spa",
       "stacks/start",
     ];
 
@@ -478,6 +480,14 @@ describe("generateInstall", () => {
       [
         'import { serve } from "@robkit/hono/serve";',
         'import server from "./server.tsx";',
+        "serve(server);",
+      ],
+    ],
+    [
+      "stacks/react-spa/src/serve.ts",
+      [
+        'import { serve } from "@robkit/hono/serve";',
+        'import server from "./server.ts";',
         "serve(server);",
       ],
     ],
