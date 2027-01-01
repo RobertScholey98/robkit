@@ -240,7 +240,7 @@ or run pnpm dev there, which starts Postgres in Docker.`);
   wrote   apps/hub/package.json
   removed apps/hub/src/gone.ts
 
-A package.json or pnpm-workspace.yaml changed, so it installed again. A pnpm dev running there restarts core.
+A package.json or pnpm-workspace.yaml changed, so it installed again. Restart a pnpm dev running there, so its apps start with what was installed.
 `);
   });
 

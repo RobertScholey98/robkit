@@ -152,7 +152,7 @@ To change a template:
 
    These take seconds. A change to admin's or the hub's screens has component tests beside it, `Admin.test.tsx` and `launcher.test.tsx`, which the first command runs.
 
-   `pnpm dev` in the preview shows the change in a browser, but it starts Postgres in Docker. Leave it running: Vite reloads the hub and admin after each `pnpm preview-install`. When a run installs again, core restarts. pnpm hard-links every install's packages from one shared store, so an install, in the preview or anywhere else on the machine, touches the files under a running core, and core's `node --watch` restarts it. Wait for core to answer again.
+   `pnpm dev` in the preview shows the change in a browser, but it starts Postgres in Docker. Leave it running: Vite reloads the hub and admin after each `pnpm preview-install`, and core restarts when a robkit package's source changes. An install by itself restarts nothing. pnpm hard-links every install's packages from one shared store, which Node's watch mode takes for a change, so `robkit-core serve` watches robkit's source and not `node_modules`. When a run says it installed again, stop `pnpm dev` and start it, so each app starts with what was installed.
 
 4. **Run create-robkit's tests** from your checkout:
 

@@ -185,7 +185,7 @@ function summary(dir: string, sync: PreviewSync): string {
   if (installed) {
     lines.push(
       "",
-      "A package.json or pnpm-workspace.yaml changed, so it installed again. A pnpm dev running there restarts core.",
+      "A package.json or pnpm-workspace.yaml changed, so it installed again. Restart a pnpm dev running there, so its apps start with what was installed.",
     );
   }
   return lines.join("\n");
