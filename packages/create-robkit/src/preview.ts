@@ -1,9 +1,15 @@
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { CommandProblem, isMissing, requireGo } from "@robkit/dev/cli";
 import { isProblem, isRecord, parseJson } from "@robkit/input";
 import { readInstallChoices } from "./add.ts";
-import { defaultChoices, toolchainOf, type Stack } from "./choices.ts";
+import { readArgs } from "./args.ts";
+import {
+  defaultChoices,
+  stackFrom,
+  toolchainOf,
+  type Stack,
+} from "./choices.ts";
 import { generateInstall, pnpmSettings } from "./generate.ts";
 import { installDependencies, startGit } from "./set-up.ts";
 import { folderInUse, writeInstall } from "./write.ts";
@@ -145,4 +151,79 @@ function writeRecord(dir: string, files: string[]): Promise<void> {
     join(dir, record),
     `${JSON.stringify({ files }, null, 2)}\n`,
   );
+}
+
+const usage = `Usage: pnpm preview-install [folder] [--stack <name>]
+
+Makes a linked install in folder, ../robkit-preview by default, from this
+checkout's templates. Run it again after you change a template: it writes
+only the files that changed, and installs again only when a package.json
+or pnpm-workspace.yaml did. --stack picks the example app's stack for a
+new preview.`;
+
+const checks = [
+  "pnpm turbo run test --filter=@internal/hub-app --filter=@internal/admin-app --filter=@internal/core-client",
+  "pnpm lint",
+  "pnpm typecheck",
+];
+
+/** What the sync did, in a sentence or two. */
+function summary(dir: string, sync: PreviewSync): string {
+  if (sync.outcome === "made") {
+    const made = `Made a preview install in ${dir}, linked to this checkout.`;
+    return sync.noGit === undefined ? made : `${made}\n${sync.noGit}`;
+  }
+  const { written, removed, installed } = sync;
+  if (written.length === 0 && removed.length === 0) {
+    return `${dir} is up to date with the templates.`;
+  }
+  const lines = [
+    `Updated ${dir}:`,
+    ...written.map((path) => `  wrote   ${path}`),
+    ...removed.map((path) => `  removed ${path}`),
+  ];
+  if (installed) {
+    lines.push(
+      "",
+      "A package.json or pnpm-workspace.yaml changed, so it installed again. A pnpm dev running there restarts core.",
+    );
+  }
+  return lines.join("\n");
+}
+
+/**
+ * `pnpm preview-install`, given its arguments: syncs the preview in the
+ * folder they name, `../robkit-preview` from `cwd` unless they name one.
+ *
+ * @param setUp what a sync runs once it has written files, which tests replace
+ * @returns what the command prints: what the sync did, and how to check
+ *   the preview
+ * @throws a {@link CommandProblem} for arguments it can't read, with its
+ *   usage, and for whatever {@link syncPreview} refuses
+ */
+export async function previewInstall(
+  args: string[],
+  cwd: string,
+  setUp?: PreviewSetUp,
+): Promise<string> {
+  const { values, positionals } = readArgs(
+    { args, allowPositionals: true, options: { stack: { type: "string" } } },
+    usage,
+  );
+  if (positionals.length > 1) throw new CommandProblem(usage);
+  const dir = resolve(cwd, positionals[0] ?? "../robkit-preview");
+  const stack =
+    values.stack === undefined ? undefined : stackFrom(values.stack);
+  const sync = await syncPreview(dir, {
+    stack,
+    ...(setUp !== undefined && { setUp }),
+  });
+  return `${summary(dir, sync)}
+
+Check it with no Docker:
+
+  cd ${dir}
+${checks.map((check) => `  ${check}`).join("\n")}
+
+or run pnpm dev there, which starts Postgres in Docker.`;
 }

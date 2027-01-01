@@ -1,10 +1,10 @@
 import { access, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { CommandProblem } from "@robkit/dev/cli";
 import { describe, expect, it } from "vitest";
 import { generateInstall } from "./generate.ts";
-import { syncPreview, type PreviewSetUp } from "./preview.ts";
+import { previewInstall, syncPreview, type PreviewSetUp } from "./preview.ts";
 
 async function exists(path: string): Promise<boolean> {
   return access(path).then(
@@ -161,5 +161,125 @@ describe("syncPreview", () => {
     await expect(syncPreview(dir, { setUp: recordingSetUp() })).rejects.toThrow(
       `${join(dir, ".robkit-preview.json")} isn't a list of the files pnpm preview-install wrote. Remove the folder, and pnpm preview-install makes it again.`,
     );
+  });
+});
+
+describe("previewInstall", () => {
+  it("makes the preview in ../robkit-preview unless a folder is named, and says how to check it", async () => {
+    const cwd = join(await mkdtemp(join(tmpdir(), "robkit-")), "checkout");
+    const dir = resolve(cwd, "../robkit-preview");
+    const setUp = recordingSetUp();
+
+    const said = await previewInstall([], cwd, setUp);
+
+    expect(setUp.steps).toEqual([`git ${dir}`, `install ${dir}`]);
+    expect(said)
+      .toBe(`Made a preview install in ${dir}, linked to this checkout.
+
+Check it with no Docker:
+
+  cd ${dir}
+  pnpm turbo run test --filter=@internal/hub-app --filter=@internal/admin-app --filter=@internal/core-client
+  pnpm lint
+  pnpm typecheck
+
+or run pnpm dev there, which starts Postgres in Docker.`);
+  });
+
+  it("makes the preview on the stack and in the folder asked for", async () => {
+    const cwd = await mkdtemp(join(tmpdir(), "robkit-"));
+
+    await previewInstall(
+      ["mine", "--stack", "react-hono"],
+      cwd,
+      recordingSetUp(),
+    );
+
+    expect(
+      JSON.parse(await readFile(join(cwd, "mine/robkit.json"), "utf8")),
+    ).toEqual({ exampleStack: "react-hono" });
+  });
+
+  it("says why a new preview is no git repository", async () => {
+    const cwd = await mkdtemp(join(tmpdir(), "robkit-"));
+    const setUp: PreviewSetUp = {
+      ...recordingSetUp(),
+      startGit: () => Promise.resolve("git isn't installed."),
+    };
+
+    const said = await previewInstall(["mine"], cwd, setUp);
+
+    expect(said).toContain(
+      `Made a preview install in ${join(cwd, "mine")}, linked to this checkout.\ngit isn't installed.\n`,
+    );
+  });
+
+  it("says a preview is up to date when no template changed", async () => {
+    const { dir } = await madePreview();
+
+    const said = await previewInstall([dir], tmpdir(), recordingSetUp());
+
+    expect(said).toContain(`${dir} is up to date with the templates.\n`);
+  });
+
+  it("lists each file it wrote and removed, and says when it installed again", async () => {
+    const { dir } = await madePreview();
+    const record = join(dir, ".robkit-preview.json");
+    const { files } = JSON.parse(await readFile(record, "utf8")) as {
+      files: string[];
+    };
+    await writeFile(join(dir, "apps/hub/package.json"), "{}\n");
+    await writeFile(
+      record,
+      JSON.stringify({ files: [...files, "apps/hub/src/gone.ts"] }),
+    );
+
+    const said = await previewInstall([dir], tmpdir(), recordingSetUp());
+
+    expect(said).toContain(`Updated ${dir}:
+  wrote   apps/hub/package.json
+  removed apps/hub/src/gone.ts
+
+A package.json or pnpm-workspace.yaml changed, so it installed again. A pnpm dev running there restarts core.
+`);
+  });
+
+  it("lists a changed file alone when nothing needed installing", async () => {
+    const { dir } = await madePreview();
+    await writeFile(join(dir, "apps/hub/src/launcher.tsx"), "// older\n");
+
+    const said = await previewInstall([dir], tmpdir(), recordingSetUp());
+
+    expect(said).toContain(
+      `Updated ${dir}:\n  wrote   apps/hub/src/launcher.tsx\n\nCheck it`,
+    );
+  });
+
+  it("refuses a stack robkit can't make", async () => {
+    await expect(
+      previewInstall(["--stack", "rails"], tmpdir(), recordingSetUp()),
+    ).rejects.toThrow(
+      "--stack rails isn't an option. Choose from: start, react-hono, express, next, go.",
+    );
+  });
+
+  it("refuses a folder in use that it didn't make", async () => {
+    const cwd = await mkdtemp(join(tmpdir(), "robkit-"));
+    await writeFile(join(cwd, "notes.txt"), "mine\n");
+
+    await expect(previewInstall(["."], cwd, recordingSetUp())).rejects.toThrow(
+      `${cwd} has files, and no .robkit-preview.json to say pnpm preview-install made it.`,
+    );
+  });
+
+  it("answers more than one folder, or an option it doesn't take, with its usage", async () => {
+    const usage = "Usage: pnpm preview-install [folder] [--stack <name>]";
+
+    await expect(
+      previewInstall(["a", "b"], tmpdir(), recordingSetUp()),
+    ).rejects.toThrow(usage);
+    await expect(
+      previewInstall(["--nope"], tmpdir(), recordingSetUp()),
+    ).rejects.toThrow(`--nope isn't an option.\n\n${usage}`);
   });
 });

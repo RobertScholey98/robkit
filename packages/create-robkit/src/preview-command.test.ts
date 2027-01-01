@@ -1,4 +1,4 @@
-import { mkdtemp, writeFile } from "node:fs/promises";
+import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,31 +7,10 @@ import { drive } from "./test/drive.ts";
 
 const bin = fileURLToPath(new URL("preview-command.ts", import.meta.url));
 
+// What the command does is tested in this process, in preview.test.ts.
+// This checks that the entry file runs it and exits as a command does.
 describe("pnpm preview-install", () => {
-  it("refuses a stack robkit can't make", async () => {
-    const cwd = await mkdtemp(join(tmpdir(), "robkit-"));
-
-    const { code, output } = await drive(bin, cwd, ["--stack", "rails"]);
-
-    expect(code).toBe(1);
-    expect(output).toContain(
-      "--stack rails isn't an option. Choose from: start, react-hono, express, next, go.",
-    );
-  });
-
-  it("refuses a folder in use that it didn't make", async () => {
-    const cwd = await mkdtemp(join(tmpdir(), "robkit-"));
-    await writeFile(join(cwd, "notes.txt"), "mine\n");
-
-    const { code, output } = await drive(bin, cwd, ["."]);
-
-    expect(code).toBe(1);
-    expect(output).toContain(
-      `${cwd} has files, and no .robkit-preview.json to say pnpm preview-install made it.`,
-    );
-  });
-
-  it("prints its usage for more than one folder", async () => {
+  it("prints a problem alone and exits 1", async () => {
     const cwd = await mkdtemp(join(tmpdir(), "robkit-"));
 
     const { code, output } = await drive(bin, cwd, ["a", "b"]);
@@ -40,5 +19,6 @@ describe("pnpm preview-install", () => {
     expect(output).toContain(
       "Usage: pnpm preview-install [folder] [--stack <name>]",
     );
+    expect(output).not.toContain("    at ");
   });
 });
