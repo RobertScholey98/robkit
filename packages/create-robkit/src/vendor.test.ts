@@ -10,7 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { promisify } from "node:util";
-import { CommandProblem } from "@robkit/dev/cli";
+import { CommandProblem, exec } from "@robkit/dev/cli";
 import { describe, expect, it } from "vitest";
 import { parse, parseDocument } from "yaml";
 import { defaultChoices, type Choices } from "./choices.ts";
@@ -388,7 +388,10 @@ describe("vendorPackages", () => {
         await installDependencies(dir);
 
         expect(await installed()).toBe('module.exports = "two";\n');
-        await run("pnpm", ["install", "--frozen-lockfile"], { cwd: dir });
+        await exec("pnpm", ["install", "--frozen-lockfile"], {
+          cwd: dir,
+          env: process.env,
+        });
       });
 
       it("says how to pack again when the install has vendored and --from is missing", async () => {
