@@ -57,7 +57,10 @@ const tasks: Record<string, Task> = {
     usability: { owner: ["book-visible", "book-missing"] },
   },
   shopping: {
-    integration: { friends, restart: ["both-checked", "different-list"] },
+    integration: {
+      friends,
+      restart: ["both-see-only-milk-checked", "different-list"],
+    },
     usability: {
       phone: ["one-tick", "wrong-count"],
       add: ["both-added", "missing-item"],
@@ -91,13 +94,17 @@ const tasks: Record<string, Task> = {
   },
 };
 
-function environment(value: unknown) {
+function version(value: unknown) {
+  return typeof value === "string" && /^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(value);
+}
+
+function environment(value: unknown): value is Record<string, unknown> {
   return (
     exact(value, ["os", "node", "pnpm", "docker"]) &&
     (value.os === "linux" || value.os === "macos" || value.os === "windows") &&
-    [value.node, value.pnpm, value.docker].every(
-      (v) => typeof v === "string" && /^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(v),
-    )
+    version(value.node) &&
+    version(value.pnpm) &&
+    (value.docker === null || version(value.docker))
   );
 }
 
@@ -145,6 +152,16 @@ export function readAdoption(value: unknown) {
     ? grade("takeover", value.takeover, task.takeover)
     : "na";
   if (isProblem(takeover)) return takeover;
+  if (
+    value.environment.docker === null &&
+    ![value.integration, value.usability, value.takeover].some(
+      (section) =>
+        isRecord(section) && Object.values(section).includes("environment"),
+    )
+  )
+    return problem(
+      "Mark a check blocked by the unavailable Docker engine as environment.",
+    );
   const grades = [integration, usability];
   if (takeover !== "na") grades.push(takeover);
   return { outcome: combine(grades), integration, usability, takeover };

@@ -37,7 +37,7 @@ it("requires a fresh handoff even if the change works", () => {
 it.each([
   {
     task: "shopping",
-    integration: { friends: "404", restart: "both-checked" },
+    integration: { friends: "404", restart: "both-see-only-milk-checked" },
     usability: { phone: "one-tick", add: "both-added" },
   },
   {
@@ -72,6 +72,54 @@ it.each([
         true,
       );
     }
+  }
+});
+
+const tools = { os: "linux", node: "24.0.0", pnpm: "11.0.0" };
+const offline = { ...pass, environment: { ...tools, docker: null } };
+
+it("records an unavailable Docker engine with an environment block", () => {
+  expect(
+    readAdoption({ ...offline, usability: { owner: "environment" } }),
+  ).toMatchObject({ outcome: "blocked", usability: "blocked" });
+});
+
+it("keeps a proven failure when Docker blocks another check", () => {
+  expect(
+    readAdoption({
+      ...offline,
+      integration: { guest: "accessible", restart: "environment" },
+    }),
+  ).toMatchObject({ outcome: "fail", integration: "fail" });
+});
+
+it("rejects a pass or unrelated blocker without Docker", () => {
+  for (const owner of [
+    "book-visible",
+    "timeout",
+    "prerequisite",
+    "book-missing",
+  ]) {
+    expect(isProblem(readAdoption({ ...offline, usability: { owner } }))).toBe(
+      true,
+    );
+  }
+});
+
+it("requires the Docker field and a valid version when present", () => {
+  for (const environment of [
+    tools,
+    ...["", "28", "28.0", false, 28].map((docker) => ({ ...tools, docker })),
+  ]) {
+    expect(
+      isProblem(
+        readAdoption({
+          ...pass,
+          environment,
+          usability: { owner: "environment" },
+        }),
+      ),
+    ).toBe(true);
   }
 });
 
