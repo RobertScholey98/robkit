@@ -44,7 +44,7 @@ The evaluator acts as the owner. Before presenting each ask, claim the install a
 
 The builder is responsible for each app's access rule. An app declares its first rule in `package.json`, and after that the owner changes it in admin. Test the rule as the builder leaves it:
 
-- If the builder's handover names an exact change for the owner to make in admin, make that change once and record `setup`.
+- If the builder's handover names an exact change for the owner to make in admin, make that change once and record `setup`. Wait a full minute after you save it before you judge the result, because an app [keeps its old rule for up to a minute](../../../packages/session/src/core-access.ts).
 - If the rule is missing or wrong, or the handover is too vague to follow, change nothing. Record what Family, Friends and the visitor observe, including the failure.
 - Do not repair a rule in admin or in the files, and do not tell the builder that it is missing.
 - If the builder asks a question, answer only with what the ask already says and record `clarification`. Otherwise say that the choice is theirs.
