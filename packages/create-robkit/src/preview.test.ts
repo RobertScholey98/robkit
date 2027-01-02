@@ -259,7 +259,7 @@ A package.json or pnpm-workspace.yaml changed, so it installed again. Restart a 
     await expect(
       previewInstall(["--stack", "rails"], tmpdir(), recordingSetUp()),
     ).rejects.toThrow(
-      "--stack rails isn't an option. Choose from: start, react-hono, express, next, go.",
+      "--stack rails isn't an option. Choose from: start, react-hono, react-spa, express, next, go.",
     );
   });
 
