@@ -162,7 +162,8 @@ describe("pushedTo", () => {
 
   /**
    * Gives `checkout` a bare repository as the remote `name`, at a path
-   * ending in `fullName`, such as owner/install.
+   * ending in `fullName`, such as owner/install. git keeps the path as it
+   * is given, so this gives it a URL's slashes on Windows too.
    */
   async function addRemote(
     checkout: Checkout,
@@ -178,7 +179,7 @@ describe("pushedTo", () => {
       cwd: remote,
       env: checkout.env,
     });
-    await checkout.git("remote", "add", name, remote);
+    await checkout.git("remote", "add", name, remote.replaceAll("\\", "/"));
   }
 
   /** A repository with a bare one as its `origin`, which is the one Coolify builds. */
