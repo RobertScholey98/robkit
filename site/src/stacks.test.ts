@@ -14,6 +14,7 @@ describe("switcherStacks", () => {
     expect(switcherStacks.map(({ label }) => label)).toEqual([
       "TanStack Start",
       "React + Hono",
+      "React SPA + Hono",
       "React + Express",
       "Next.js",
       "React + Go",

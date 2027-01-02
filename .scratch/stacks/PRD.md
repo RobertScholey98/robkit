@@ -30,6 +30,7 @@ Each ticket's other choices are made in the build and noted under its `## Commen
 1. [React + Express](issues/01-react-express.md)
 2. [Next.js](issues/02-next.md)
 3. [React + Go](issues/03-react-go.md)
+4. [React SPA + Hono](issues/04-react-spa.md), which R asked for on 2026-12-23, after the three above
 
 ## Out of scope
 

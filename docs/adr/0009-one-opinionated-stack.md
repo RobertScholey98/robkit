@@ -12,6 +12,8 @@ Every install has pnpm, Drizzle, shadcn on Base UI, ESLint with Prettier, Husky 
 
 > **Note, 2026-11-10:** there are five stacks now: TanStack Start, React + Hono, React + Express, Next.js and React + Go. Every install still offers every one.
 
+> **Note, 2026-12-23:** there are six now, with React SPA + Hono.
+
 ## Consequences
 
 - Every install of one robkit version has the same `packages/ui`, `packages/theme`, `packages/core-client` and catalog, so an app written for one install fits another.

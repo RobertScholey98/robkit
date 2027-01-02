@@ -85,6 +85,9 @@ export function install({
     },
     appOf,
     appAt(url) {
+      // `appOf` reads the slug from the host name. The URL's origin then has
+      // to equal the one built for that slug. Both go through `URL`, which
+      // lowercases the host and drops the protocol's default port.
       const slug = appOf(url);
       return slug && new URL(url).origin === origin(slug) ? slug : undefined;
     },

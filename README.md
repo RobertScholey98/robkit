@@ -69,7 +69,7 @@ flowchart LR
 
 [docs/tour.md](docs/tour.md) walks through a new install's folders.
 
-Every install uses the same tools: pnpm, Drizzle, shadcn on Base UI, ESLint with Prettier, Husky with lint-staged, and Vitest. An app can be built on TanStack Start, React with Hono, React with Express, Next.js, or React with a Go server.
+Every install uses the same tools: pnpm, Drizzle, shadcn on Base UI, ESLint with Prettier, Husky with lint-staged, and Vitest. An app can be built on TanStack Start, React with Hono, a React single-page app with Hono, React with Express, Next.js, or React with a Go server.
 
 ## Learn more
 

@@ -45,13 +45,14 @@ Every folder under `apps/` is an app. `robkit-dev` gives each one a subdomain, `
 
 The example app takes its stack's adapter:
 
-| Stack           | `--stack`    | robkit packages it takes                                            |
-| --------------- | ------------ | ------------------------------------------------------------------- |
-| TanStack Start  | `start`      | `@robkit/start`, `@robkit/react`, `@robkit/drizzle`, `@robkit/vite` |
-| React + Hono    | `react-hono` | `@robkit/hono`, `@robkit/drizzle`, `@robkit/vite`                   |
-| React + Express | `express`    | `@robkit/express`, `@robkit/drizzle`, `@robkit/vite`                |
-| Next.js         | `next`       | `@robkit/next`, `@robkit/drizzle`                                   |
-| React + Go      | `go`         | `@robkit/react`, `@robkit/vite`, and robkit's Go module             |
+| Stack            | `--stack`    | robkit packages it takes                                            |
+| ---------------- | ------------ | ------------------------------------------------------------------- |
+| TanStack Start   | `start`      | `@robkit/start`, `@robkit/react`, `@robkit/drizzle`, `@robkit/vite` |
+| React + Hono     | `react-hono` | `@robkit/hono`, `@robkit/drizzle`, `@robkit/vite`                   |
+| React SPA + Hono | `react-spa`  | `@robkit/hono`, `@robkit/react`, `@robkit/drizzle`, `@robkit/vite`  |
+| React + Express  | `express`    | `@robkit/express`, `@robkit/drizzle`, `@robkit/vite`                |
+| Next.js          | `next`       | `@robkit/next`, `@robkit/drizzle`                                   |
+| React + Go       | `go`         | `@robkit/react`, `@robkit/vite`, and robkit's Go module             |
 
 `pnpm robkit add notes` writes `apps/notes` the same way as the example, from any stack's template.
 

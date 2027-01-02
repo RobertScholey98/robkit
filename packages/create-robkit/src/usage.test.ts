@@ -7,8 +7,8 @@ describe("usage", () => {
 
 With no --stack, init asks for the folder and the example app's stack.
 
-  --stack <name>          the example app's stack: start, react-hono, express,
-                          next, go
+  --stack <name>          the example app's stack: start, react-hono,
+                          react-spa, express, next, go
   --no-install            write the files only: skip pnpm install and the
                           first commit
   --link                  link the @robkit packages to the robkit checkout

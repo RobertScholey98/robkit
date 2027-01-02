@@ -7,6 +7,7 @@ import { stackTemplate } from "./generate.ts";
 const serverFile = {
   start: { path: "src/server.ts", call: "guarded(entry)" },
   "react-hono": { path: "src/server.tsx", call: "app.use(guarded())" },
+  "react-spa": { path: "src/server.ts", call: "app.use(guarded())" },
   express: { path: "src/server.tsx", call: "app.use(guarded())" },
   next: { path: "src/proxy.ts", call: "export const proxy = guarded()" },
   go: {

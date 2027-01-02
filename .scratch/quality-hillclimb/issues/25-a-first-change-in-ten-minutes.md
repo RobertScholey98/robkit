@@ -49,7 +49,7 @@ The ticket was paused on 2026-11-06 and resumed onto `main`, 1,189 commits later
 - **The hard-link restart is gone.** `robkit-core serve` watches robkit's source and not `node_modules`, so an install no longer restarts a running core. The README, `CONTRIBUTING.md` and `preview-install` say to restart `pnpm dev` after a run that installed.
 - **The first-change section is `main`'s.** `CONTRIBUTING.md` already has "A first change, from ticket to pull request".
 - **Many of the listed doc edits were already on `main`.** The repo-checks README's rows were all there, so that commit is dropped. The rest are applied on top of `main`'s wording.
-- `docs/tour.md` and the three tooling READMEs are brought up to date with five stacks, `robkit-core`, the registry tests and the request cases.
+- `docs/tour.md` and the three tooling READMEs are brought up to date with every stack, `robkit-core`, the registry tests and the request cases.
 
 Three choices the review of pull request 69 left open. The lead picked the conservative answer for each on 2027-01-01, and R can reverse any of them:
 
@@ -62,4 +62,4 @@ For whoever works on this next:
 - `pnpm check` can't pass on this Windows machine natively: `@internal/go` needs Go, which is installed in WSL alone. It passes in WSL with Windows' folders off `PATH`. With them on, `exec.test.ts` gets `EACCES` where it expects `ENOENT`.
 - `affected-apps.test.ts`'s two `pushedTo` tests fail on native Windows on `main` too.
 - The timing table's times are from WSL, not native Windows as before, so they don't compare with November's.
-- CI's `check` job fails on this branch as it does on `main` at 6f932448: `install-checks.test.ts` makes a new install whose admin app crashes `tsc`. Pull request 160 fixes that on `main`. Once it merges, rebase this branch, and tick the gate box and set the status to `done` when `gate` passes.
+- Pull request 160 fixed the `tsc` crash that failed this branch's `check` job. The branch merges `feat/frontend-template`, which has that fix. Tick the gate box and set the status to `done` once `gate` passes.

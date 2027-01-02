@@ -1,6 +1,6 @@
 # @robkit/vite
 
-Everything robkit adds to Vite. `robkit()` sets an app's dev server up behind `pnpm dev`'s proxy, so an app's `vite.config.ts` holds only the app's own plugins and settings. `robkit({ serve })` also sets the build's layout for an app whose server Vite builds. Every Vite app in an install uses it: react-hono, Express, Start, Go's page, the hub and admin.
+Everything robkit adds to Vite. `robkit()` sets an app's dev server up behind `pnpm dev`'s proxy, so an app's `vite.config.ts` holds only the app's own plugins and settings. `robkit({ serve })` also sets the build's layout for an app whose server Vite builds. Every Vite app in an install uses it: react-hono, react-spa, Express, Start, Go's page, the hub and admin.
 
 An app lists it under `devDependencies`, since only Vite loads it. It is the one robkit package that names `vite`, as a peer, so no production image holds Vite. A repo check (`vite-stays-out.test.ts` in `tooling/repo-checks`) fails any other published package that names it.
 
@@ -30,7 +30,7 @@ Under Vitest it changes nothing. Vitest loads an app's `vite.config.ts` with no 
 
 ## The build
 
-`robkit()` changes nothing for `vite build`. The hub, admin, Start and Go's page build their own way.
+`robkit()` changes nothing for `vite build`. The hub, admin, Start, react-spa and Go's page build their own way.
 
 The React + Hono and Express stacks build their server with Vite, and pass its entry as `serve`:
 

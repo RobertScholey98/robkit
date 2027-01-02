@@ -39,6 +39,16 @@ async function override(
   await writeFile(path, workspace.toString());
 }
 
+/**
+ * The pnpm this checkout names. A real checkout and a real install each
+ * name theirs, and Corepack runs that one there. A folder that names none
+ * gets the machine's default pnpm, and pnpm 10 can't pack a package whose
+ * workspace isn't installed.
+ */
+const { packageManager } = JSON.parse(
+  await readFile(new URL("../../../package.json", import.meta.url), "utf8"),
+) as { packageManager: string };
+
 /** A checkout's Go module, by path, with a test and a manifest to leave out. */
 const goModule = {
   "go.mod": "module github.com/RobertScholey98/robkit/go\n",
@@ -81,6 +91,10 @@ describe("vendorPackages", () => {
         const root = await mkdtemp(join(tmpdir(), "robkit-checkout-"));
         const checkout = join(root, "packages", "broken");
         await mkdir(checkout, { recursive: true });
+        await writeFile(
+          join(root, "package.json"),
+          JSON.stringify({ private: true, packageManager }),
+        );
         for (const [path, text] of Object.entries(withGo ? goModule : {})) {
           await mkdir(join(root, "go", path, ".."), { recursive: true });
           await writeFile(join(root, "go", path), text);
@@ -348,7 +362,10 @@ describe("vendorPackages", () => {
           join(dir, "robkit.json"),
           '{ "exampleStack": "start" }',
         );
-        await writeFile(join(dir, "package.json"), '{ "private": true }');
+        await writeFile(
+          join(dir, "package.json"),
+          JSON.stringify({ private: true, packageManager }),
+        );
         await writeFile(
           join(dir, "pnpm-workspace.yaml"),
           `packages:\n  - apps/*\ncatalog:\n  "@robkit/broken": 0.0.0\noverrides:\n  "@robkit/broken": ${JSON.stringify(`link:${checkout}`)}\n`,

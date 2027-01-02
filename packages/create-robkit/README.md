@@ -22,7 +22,7 @@ pnpm create-install                                  # asks for a folder and the
 pnpm create-install ../my-install --stack start      # or asks nothing
 ```
 
-`pnpm create-install` runs `src/create-robkit-command.ts --link`: it links the install's `@robkit/*` packages to this checkout, then installs and commits as init always does. robkit's registry test runs `npm create robkit` against a local registry.
+`pnpm create-install` runs `src/create-robkit-command.ts --link`: it links the install's `@robkit/*` packages to this checkout, then installs and commits as init always does. A linked install starts from this checkout's `pnpm-lock.yaml`. It has its own copy of each package it shares with the linked packages, such as Vite and drizzle-orm, and TypeScript treats two copies as one package only when their peers are at the same versions too. pnpm keeps the lockfile's versions where they fit. robkit's registry test runs `npm create robkit` against a local registry.
 
 `pnpm create robkit` works too, unless pnpm's `minimumReleaseAgeStrict` is on: then pnpm refuses a create-robkit released in the last day, and only the install it writes exempts robkit's packages. Use `npm create robkit` on a release day.
 
@@ -53,14 +53,14 @@ for (const note of notes) console.log(note);
 
 ## Exports
 
-| Export                                                                       | What it is                                                                                                                                               |
-| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `create-robkit` (bin)                                                        | Init. Flags: `--stack <name>`, `--no-install`, `--link`                                                                                                  |
-| `robkit` (bin)                                                               | `add`, `migrate`, `upgrade`, `check`, `vendor`, `database-urls` and `deploy`, run inside an install                                                      |
-| `init(choices, dir, options)`, `InitOptions`, `InitResult`                   | Checks what init needs, generates and writes an install, then unless `install` is false, installs it and makes its first commit. Returns notes to print  |
-| `Choices`, `defaultChoices`                                                  | What init asks: `{ exampleStack }`. The default is `start`                                                                                               |
-| `stacks`, `readyStacks`, `stackFrom`, `Stack`                                | The stacks: `start` (TanStack Start), `react-hono` (React with Hono), `express` (React with Express), `next` (Next.js) and `go` (React with a Go server) |
-| `deploymentOf(...)`, `AppDeployment`, `DeploymentOptions`, `DeploymentValue` | Each app's Coolify variables, as `robkit deploy` sets them                                                                                               |
+| Export                                                                       | What it is                                                                                                                                                                                                |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `create-robkit` (bin)                                                        | Init. Flags: `--stack <name>`, `--no-install`, `--link`                                                                                                                                                   |
+| `robkit` (bin)                                                               | `add`, `migrate`, `upgrade`, `check`, `vendor`, `database-urls` and `deploy`, run inside an install                                                                                                       |
+| `init(choices, dir, options)`, `InitOptions`, `InitResult`                   | Checks what init needs, generates and writes an install, then unless `install` is false, installs it and makes its first commit. Returns notes to print                                                   |
+| `Choices`, `defaultChoices`                                                  | What init asks: `{ exampleStack }`. The default is `start`                                                                                                                                                |
+| `stacks`, `readyStacks`, `stackFrom`, `Stack`                                | The stacks: `start` (TanStack Start), `react-hono` (React with Hono), `react-spa` (a React single-page app with Hono), `express` (React with Express), `next` (Next.js) and `go` (React with a Go server) |
+| `deploymentOf(...)`, `AppDeployment`, `DeploymentOptions`, `DeploymentValue` | Each app's Coolify variables, as `robkit deploy` sets them                                                                                                                                                |
 
 ## What it must never do
 
@@ -170,7 +170,7 @@ CI's whole-stack test then makes fresh installs from the templates and drives th
 
 React + Express went in this way (stacks ticket 01). What a stack knows lives in its own files: the adapter, the template folder and the stack's whole-stack test file. Nothing else branches on its name, and the lists that do name every stack are typed by `Stack`, so the next one fails to compile or a test fails until it is added.
 
-1. **The adapter**, unless the stack's server can use one that exists. `pnpm new:package <name>` makes `packages/<name>` with its entry in `tooling/eslint/package-graph.js` and an edge from `tooling/repo-checks`. Model it on `packages/hono` or `packages/express`:
+1. **The adapter**, unless the stack's server can use one that exists, as React SPA + Hono uses `@robkit/hono`. `pnpm new:package <name>` makes `packages/<name>` with its entry in `tooling/eslint/package-graph.js` and an edge from `tooling/repo-checks`. Model it on `packages/hono` or `packages/express`:
    - `guarded(options?)` runs `requestGuard` from `@robkit/session` on a web-standard `Request`, which reads the app's settings itself, and either sends its answer as it is or hands the app's handlers the viewer the way its server library does, typed.
    - `src/guarded.test.ts` runs `conformanceCases` from `@robkit/guard/conformance` against `fakeCore()` from `@internal/test-session`, checks the guard's 401 for a call, and takes a token through the guard's callback.
    - `src/guarded.test-d.ts` says what must and mustn't compile, and `test` and `test:unit` run `vitest run --typecheck --coverage`. Coverage thresholds start at 100.
