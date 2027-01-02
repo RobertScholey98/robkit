@@ -65,7 +65,7 @@ There are two gates.
 
 Measured on 2026-11-06, on a Windows 11 machine with 16 threads and Node 24, at commit a49c1c7 (round 3 with ticket 19 merged). Three cold runs of `pnpm check --force` took 68, 66 and 79 seconds, and two warm runs 35 and 28 seconds. A warm run still runs repo-checks' tests, which miss turbo's cache every time. `pnpm check:all` took 5 minutes 25 seconds in [CI run 42158416018](https://github.com/RobertScholey98/robkit/actions/runs/42158416018).
 
-Run `pnpm check` while you work and `pnpm check:all` before you open a pull request. The whole-stack test needs Chromium once: `pnpm --filter @internal/e2e exec playwright install --with-deps chromium`.
+Run `pnpm check` while you work and `pnpm check:all` before you open a pull request. `pnpm check` prints only the output of a task that fails, and turbo's summary names the package to run again. `pnpm check:verbose` runs the same and prints every task's output. The whole-stack test needs Chromium once: `pnpm --filter @internal/e2e exec playwright install --with-deps chromium`.
 
 The production test is separate. It builds each app's Docker image and runs the journey over https, and takes about nine minutes. CI runs it on every push to `main`, every night, and on a pull request labelled `production`. To run it yourself:
 
@@ -137,6 +137,18 @@ When a check refuses your change, its message says what to do. For more:
 ## Change a template
 
 The hub, admin, core-client and the example apps aren't packages in this repo. They are template files that create-robkit copies into each install, under `packages/create-robkit/templates/`. [create-robkit's README](packages/create-robkit/README.md#change-a-template) walks through changing one and checking it.
+
+Work on one through a preview install, which the root script keeps in step with the templates:
+
+```sh
+pnpm preview-install        # makes ../robkit-preview, a linked install, and installs it
+# edit a file under packages/create-robkit/templates/
+pnpm preview-install        # writes only the files whose template changed
+```
+
+Edit the template, not the preview: the next run overwrites the preview's copy of any file the templates have. It installs again only when a `package.json` or `pnpm-workspace.yaml` changed. An install restarts nothing by itself. pnpm hard-links every install's packages from one shared store, which Node's watch mode takes for a change, so core under `pnpm dev` watches robkit's source and not `node_modules`. After a run that installed, stop `pnpm dev` in the preview and start it.
+
+`pnpm create-install` is for trying robkit the way a user would. Don't change a template's files there: nothing carries them back.
 
 ## How work is organised
 
