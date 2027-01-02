@@ -275,6 +275,13 @@ export async function generateInstall(
       files.set(`${vendoredGoDir}/${path}`, text);
     }
   }
+  // A linked package takes what it runs on from the checkout, so a linked
+  // install has its own copy of each package the two share, such as Vite.
+  // TypeScript treats two copies as one package only when the packages they
+  // pair with, down to Vite's optional tsx, are at the same versions too, and
+  // the catalog names none of those. Starting from the checkout's lockfile,
+  // pnpm keeps each version there that still fits.
+  if (repo.lockfile !== undefined) files.set("pnpm-lock.yaml", repo.lockfile);
   // The install lints with the policy robkit lints itself with.
   for (const [name, text] of repo.lintPolicy) {
     files.set(`${lintPolicyDir}/${name}`, text);

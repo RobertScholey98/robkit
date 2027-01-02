@@ -693,6 +693,19 @@ describe("generateInstall", () => {
     });
   });
 
+  it("starts a linked install from this checkout's lockfile, and any other from none", async () => {
+    const lockfile = await readFile(
+      new URL("../../../pnpm-lock.yaml", import.meta.url),
+      "utf8",
+    );
+
+    const linked = await generateInstall(defaultChoices, { link: true });
+    const fromNpm = await generateInstall(defaultChoices);
+
+    expect(linked.get("pnpm-lock.yaml")).toBe(lockfile);
+    expect(fromNpm.has("pnpm-lock.yaml")).toBe(false);
+  });
+
   it("points a Go app's go.mod at robkit's Go module: the checkout's under --link, vendor/robkit/go otherwise", async () => {
     const goExample: Choices = { exampleStack: "go" };
     const checkout = fileURLToPath(
