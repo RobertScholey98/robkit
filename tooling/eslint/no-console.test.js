@@ -1,69 +1,74 @@
 import { join } from "node:path";
-import { Linter } from "eslint";
+import { ESLint } from "eslint";
 import { describe, expect, it } from "vitest";
 import { config } from "./index.js";
 
 const root = join(import.meta.dirname, "..", "..");
 
 /**
- * Lints `code` as `file` in the workspace package at `dir`, with the
- * shared config that package's eslint.config.js uses, and returns the rule
- * of each problem that fails lint.
+ * Whether console use fails lint in `file` of the workspace package at
+ * `dir`, with the shared config that package's eslint.config.js uses. It
+ * reads the config for the file and lints nothing, since linting a
+ * TypeScript file loads its whole package's types.
  * @param {string} dir
  * @param {string} file
- * @param {string} code
  */
-function lint(dir, file, code) {
+async function failsConsole(dir, file) {
   const packageDir = join(root, dir);
-  return new Linter({ cwd: packageDir })
-    .verify(code, config(packageDir), join(packageDir, file))
-    .filter((m) => m.severity === 2)
-    .map((m) => m.ruleId);
+  const eslint = new ESLint({
+    cwd: packageDir,
+    overrideConfigFile: true,
+    overrideConfig: config(packageDir),
+  });
+  /** @type {{ rules?: Record<string, unknown[]> }} */
+  const found = await eslint.calculateConfigForFile(join(packageDir, file));
+  const severity = found.rules?.["no-console"]?.[0];
+  return severity === 2 || severity === "error";
 }
 
-const printing = 'console.log("Added apps/notes.");\n';
-
 describe("console in a published package", () => {
-  it("fails in its src, where a command prints through runCommand's print", () => {
-    expect(lint("packages/dev", "src/example.js", printing)).toEqual([
-      "no-console",
-    ]);
-    // A TypeScript file must be one of the package's own to parse.
-    expect(lint("packages/dev", "src/runner.ts", printing)).toEqual([
-      "no-console",
-    ]);
+  it("fails in its src, where a command prints through runCommand's print", async () => {
+    expect(await failsConsole("packages/dev", "src/example.js")).toBe(true);
+    expect(await failsConsole("packages/dev", "src/runner.ts")).toBe(true);
   });
 
-  it("passes in @robkit/input's report.ts, which holds the defaults", () => {
-    expect(lint("packages/input", "src/report.ts", printing)).toEqual([]);
+  it("passes in @robkit/input's report.ts, which holds the defaults", async () => {
+    expect(await failsConsole("packages/input", "src/report.ts")).toBe(false);
   });
 
-  it("passes in create-robkit's entry file, which imports nothing before it checks Node", () => {
+  it("passes in create-robkit's entry file, which imports nothing before it checks Node", async () => {
     expect(
-      lint("packages/create-robkit", "src/create-robkit-command.ts", printing),
-    ).toEqual([]);
+      await failsConsole(
+        "packages/create-robkit",
+        "src/create-robkit-command.ts",
+      ),
+    ).toBe(false);
     expect(
-      lint("packages/create-robkit", "src/init-command.ts", printing),
-    ).toEqual(["no-console"]);
+      await failsConsole("packages/create-robkit", "src/init-command.ts"),
+    ).toBe(true);
   });
 
-  it("passes in robkit upgrade's first step, which is frozen", () => {
+  it("passes in robkit upgrade's first step, which is frozen", async () => {
     expect(
-      lint("packages/create-robkit", "src/upgrade-handover.ts", printing),
-    ).toEqual([]);
+      await failsConsole("packages/create-robkit", "src/upgrade-handover.ts"),
+    ).toBe(false);
   });
 
-  it("passes in a test helper", () => {
-    expect(lint("packages/dev", "src/test/example.js", printing)).toEqual([]);
+  it("passes in a test helper", async () => {
+    expect(await failsConsole("packages/dev", "src/test/example.js")).toBe(
+      false,
+    );
   });
 
-  it("passes outside src, such as a script", () => {
+  it("passes outside src, such as a script", async () => {
     expect(
-      lint("packages/create-robkit", "scripts/example.js", printing),
-    ).toEqual([]);
+      await failsConsole("packages/create-robkit", "scripts/example.js"),
+    ).toBe(false);
   });
 
-  it("passes in a tooling package, whose checks print what they find", () => {
-    expect(lint("tooling/repo-checks", "src/example.js", printing)).toEqual([]);
+  it("passes in a tooling package, whose checks print what they find", async () => {
+    expect(await failsConsole("tooling/repo-checks", "src/example.js")).toBe(
+      false,
+    );
   });
 });
