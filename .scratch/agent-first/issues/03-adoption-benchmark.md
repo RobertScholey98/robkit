@@ -6,10 +6,23 @@
 
 **Blocked by:** [#162](https://github.com/RobertScholey98/robkit/issues/162) for the product journeys
 
-Compare releases with the same requests and observable checks. Keep model runs opt-in.
+Make it possible to compare releases without teaching agents how to pass. Keep model runs explicitly opt-in and use deterministic assertions wherever possible.
 
 ## Acceptance criteria
 
-- [ ] Specify independent tasks for a private library, shared shopping list, public blog with owner editing, database-free API, custom branding and a context-free maintenance handoff.
-- [ ] Provide an executable offline validator, a versioned result format and fixture tests including failed and blocked runs. Keep baseline agents blind to grading criteria.
-- [ ] Record revision, environment, elapsed time, interventions, integration, usability and takeover outcome. Exclude secrets, private data and raw conversations. Make no provider calls in normal CI.
+- [ ] Specify independent tasks for private library, shared shopping list, public blog with owner editing, database-free API, custom branding and a context-free maintenance handoff.
+- [ ] Provide an executable, offline scorer or validator, a versioned result format and fixture tests, including failed and blocked runs. Keep baseline agents blind to grading criteria.
+- [ ] Record revision, environment, elapsed time, interventions, integration, usability and takeover outcome. Exclude secrets, private data and raw conversations. No provider calls on normal CI.
+- [ ] Allow the evaluator to record unavailable Docker without inventing a version. Require an explicit environment block in that case, reject a contradictory pass and preserve independent failures. The shopping observation must unambiguously mean both shoppers see only milk checked.
+- [ ] With no engine for runtime verification, a nominally successful runtime-dependent section must not count as a pass just because a different section is marked blocked. Include a regression case for the library and a mixed failure case. Distinguish evidence already observed from unavailable checks.
+- [ ] Explain how to keep grading material out of the workspace, handle accidental exposure and assign owner-side access configuration consistently. Do not let the evaluator silently fix an omitted app rule or supply implementation hints.
+
+## Comments
+
+[Decisions for the #175 review](https://github.com/RobertScholey98/robkit/issues/163#issuecomment-8299117751), before starting #164:
+
+- Keep version 1 while this is an unmerged draft with synthetic fixtures only. Freeze the asks, evidence codes and scoring rules before the first real attempt. Version later incompatible changes rather than reinterpreting old records.
+- A session exposed to grading material or prior chat is not an uncoached baseline. Exclude it from the comparison, count the exclusion and repeat with a clean session. A diagnostic `prior-context` record can still demonstrate a failed takeover; it must not be counted as a valid blind attempt or a product failure.
+- Separate takeover evidence from runtime behaviour. A fresh session by itself never proves takeover. A takeover pass requires an independently rerun regression test proving shared undo after reload. If the test needs an unavailable engine, mark that check `environment`. A verified self-contained regression test can stand on its own, but cannot turn missing live integration or usability evidence into a pass. With no engine the task cannot pass. Preserve failures already observed.
+
+Keep these distinctions explicit in the guide and cover the handoff case in the focused checks. No additional model runs or format expansion are needed.
