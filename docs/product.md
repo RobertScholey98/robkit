@@ -1,0 +1,45 @@
+# Product journeys
+
+An owner wants a shopping list for the family. The builder can be the owner or someone helping them. The first three checks work with a fresh install. The remaining checks describe apps and features for the builder to implement.
+
+## Claim a fresh install
+
+Follow the [Quickstart](../README.md#quickstart) from a clone. Run the linked install steps yourself, or ask a coding agent to make the linked install and start `pnpm dev`. Open the hub yourself and choose the owner's credentials in the browser.
+
+**Check** that you can open admin, sign out and sign back in as the owner. Core records the owner. You still need Docker and a local checkout for this route. The packages await their first npm release.
+
+## Start the first app
+
+Leave the runner up. In another terminal in the install, run `pnpm robkit add shopping --stack react-hono`. Or ask an agent to add that app with the same command, keep it owner only and show you the files it wrote.
+
+**Check** the printed address as the owner. Press **Visit again** once and reload. The count should rise by one and stay there. The runner provisions the schema and starts the app. The [template](../packages/create-robkit/templates/stacks/react-hono/src/routes.tsx) counts visits per viewer. The builder still has to write the list.
+
+## Restrict shopping to Family
+
+In admin, set shopping's access rule to Family. Make one access code with Family and another with Friends alone. Sign in at the hub in separate browser profiles.
+
+**Check** that the Family guest can open shopping from the launcher. The Friends guest should see no shopping tile and get a 404 at the same app address. The owner chooses the rule and the guard enforces it. The rule covers the whole app. If only the owner may clear the list, the builder must check the viewer in the clear handler.
+
+## Share one saved list
+
+Read the install's README and `apps/shopping/AGENTS.md`, or give both to an agent. Replace the counter with an items table, a migration and handlers that share one list across viewers. The builder owns those edits. The owner reviews the migration before applying it.
+
+**Check** by adding milk as the owner. Reload as the Family guest, tick off milk and reload both pages. Both should show one checked item. Today's counter keeps separate totals, so it cannot prove that two people see the same data.
+
+## Change the page for a phone
+
+A shopper wants to tick off an item with one thumb. Use the [shared UI kit](tour.md#the-shared-packages) to make the whole label toggle the checkbox. The template supplies a card and a button. The builder owns the layout and keeps the guard in place.
+
+**Check** on a narrow screen that tapping the label once ticks the item once. Reload to confirm the change and repeat the Friends guest check.
+
+## Calculate portions without app storage
+
+The family also wants a recipe calculator. The owner selects Family. The React + Hono template includes a database-backed counter, so the builder must replace it with the calculation and omit the `migrate` script before the new app first starts. The [runner](../packages/dev/src/provision.ts) skips provisioning for apps without that script. Core still needs Postgres for sign-in.
+
+**Check** that doubling 150 g returns 300 g, the Friends guest cannot open the calculator and the provision step creates no schema or login role for it.
+
+## Hand the list to a new maintainer
+
+Give a new maintainer or a different agent the install repository and a request to undo a tick. Leave out the original chat. The stack notes explain the adapter but say nothing about shopping. The original builder must document guest permissions and the test command in the app README.
+
+**Check** that the maintainer can reproduce a tick, add undo and show a passing test in which both shoppers see milk unchecked after reload. The owner reviews the change and decides when to put it on the host.

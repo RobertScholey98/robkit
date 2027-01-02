@@ -76,4 +76,4 @@ The install owns these files. robkit's packages update when the install takes a 
 
 `pnpm-workspace.yaml`'s catalog names every version, robkit's packages included. An install made with `--link`, as `pnpm create-install` and `pnpm preview-install` make, also has `overrides` there that link each `@robkit/*` package to this checkout, so a change under `packages/` shows up in the install at once. An install made with `npm create robkit` takes them from npm. One with a React + Go app that isn't linked also carries robkit's Go module in `vendor/robkit/go`.
 
-[docs/architecture.md](architecture.md) shows how a request goes through these pieces.
+Follow the [product journeys](product.md) to see how an owner builds and shares a shopping list. [Architecture](architecture.md) shows how a request goes through these pieces.
