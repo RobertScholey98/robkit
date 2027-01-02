@@ -62,3 +62,4 @@ For whoever works on this next:
 - `pnpm check` can't pass on this Windows machine natively: `@internal/go` needs Go, which is installed in WSL alone. It passes in WSL with Windows' folders off `PATH`. With them on, `exec.test.ts` gets `EACCES` where it expects `ENOENT`.
 - `affected-apps.test.ts`'s two `pushedTo` tests fail on native Windows on `main` too.
 - The timing table's times are from WSL, not native Windows as before, so they don't compare with November's.
+- CI's `check` job fails on this branch as it does on `main` at 6f932448: `install-checks.test.ts` makes a new install whose admin app crashes `tsc`. Pull request 160 fixes that on `main`. Once it merges, rebase this branch, and tick the gate box and set the status to `done` when `gate` passes.
