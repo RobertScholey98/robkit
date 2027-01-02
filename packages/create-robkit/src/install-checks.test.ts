@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { promisify } from "node:util";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { gitHistory } from "./affected-apps.ts";
+import { gitHistory } from "./deploy/affected-apps.ts";
 import { defaultChoices, init } from "./index.ts";
 import { gitEnv } from "./test/git.ts";
 

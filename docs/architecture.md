@@ -216,7 +216,7 @@ flowchart TD
 | `robkit upgrade`                                                | `packages/create-robkit/src/upgrade.ts`, and `upgrade-handover.ts`, frozen once 0.1.0 is on npm                        |
 | Releasing robkit                                                | `.github/workflows/release.yml`, `tooling/repo-checks/src/release*.ts`                                                 |
 | The install's layer rule                                        | `packages/create-robkit/src/check.ts`                                                                                  |
-| Deploying to Coolify                                            | `packages/create-robkit/src/coolify-*.ts`, `deployment.ts`                                                             |
+| Deploying to Coolify                                            | `packages/create-robkit/src/deploy/`                                                                                   |
 | The hub and admin                                               | `packages/create-robkit/templates/base/apps/hub`, `apps/admin`                                                         |
 | robkit's own layer rule                                         | `tooling/eslint/layers.js`, `core-schema.js`                                                                           |
 | The whole-stack test                                            | `tooling/e2e/src/`                                                                                                     |

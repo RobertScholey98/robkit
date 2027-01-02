@@ -10,7 +10,7 @@ import {
   install as addresses,
 } from "@robkit/input/addresses";
 import { addApp, readInstallChoices } from "./add.ts";
-import { gitHistory, pushedTo } from "./affected-apps.ts";
+import { gitHistory, pushedTo } from "./deploy/affected-apps.ts";
 import { readArgs } from "./args.ts";
 import {
   addCommandFor,
@@ -18,11 +18,15 @@ import {
   appChoicesFromFlags,
   askAdd,
 } from "./add-wizard.ts";
-import { readCoolifyConfig } from "./coolify-config.ts";
+import { readCoolifyConfig } from "./deploy/coolify-config.ts";
 import { afterAdd, afterMigrate } from "./dev-answers.ts";
-import { deploy } from "./coolify-deploy.ts";
-import { databaseUrls, deploymentOf } from "./deployment.ts";
-import { readAppList, readCoolify, readDatabaseUrlsConfig } from "./env.ts";
+import { deploy } from "./deploy/coolify-deploy.ts";
+import { databaseUrls, deploymentOf } from "./deploy/deployment.ts";
+import {
+  readAppList,
+  readCoolify,
+  readDatabaseUrlsConfig,
+} from "./deploy/env.ts";
 import { readRobkitRepo } from "./robkit-repo.ts";
 import { isRobkitCommand, type RobkitCommand } from "./robkit-commands.ts";
 import { finishInstall, installDependencies } from "./set-up.ts";

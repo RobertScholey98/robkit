@@ -6,7 +6,7 @@ import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
 import { CommandProblem } from "@robkit/dev/cli";
 import { gitHistory, pushedTo } from "./affected-apps.ts";
-import { gitEnv } from "./test/git.ts";
+import { gitEnv } from "../test/git.ts";
 
 const run = promisify(execFile);
 

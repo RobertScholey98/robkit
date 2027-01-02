@@ -9,7 +9,7 @@ import {
   fakeCoolify,
   fakeFetch,
   type FakeCoolify,
-} from "./test/fake-coolify.ts";
+} from "../test/fake-coolify.ts";
 
 const config: CoolifyConfig = {
   project: "robkit",
