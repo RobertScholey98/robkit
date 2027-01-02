@@ -18,6 +18,7 @@ import { checkBeforeStart, portForNewApp, proxyPortProblem } from "./checks.ts";
 import { readDevConfig, withInstallEnv } from "./env.ts";
 import { CommandFailed, exec, prefixLines, startProblem } from "./exec.ts";
 import { failuresOf, throwFailures } from "./failures.ts";
+import { checkPrerequisites } from "./prerequisites.ts";
 import { startProxy, type Proxy } from "./proxy.ts";
 import { stopGroup } from "./process-group.ts";
 import { provisionApps } from "./provision.ts";
@@ -69,8 +70,9 @@ function problemsIn(error: unknown): string | undefined {
 
 /**
  * `robkit-dev`: runs the install in `root` for local development, refusing a
- * folder with no `robkit.json`. Finds the apps, refusing any folder that isn't a slug, or a Go app without Go, before
- * it starts anything. Starts Postgres, runs the provision step, starts every
+ * folder with no `robkit.json`. Checks that Node and pnpm are the versions
+ * the install names, then finds the apps, refusing any folder that isn't a
+ * slug, or a Go app without Go, all before it starts anything. Starts Postgres, runs the provision step, starts every
  * app and puts the proxy in front. Stops it all on SIGINT, SIGTERM or
  * SIGHUP, when its output closes, or as soon as any app exits.
  *
@@ -96,6 +98,7 @@ export async function runDev(
   const env = await withInstallEnv(root, shell);
   const config = readDevConfig(env);
   if (isProblem(config)) throw new CommandProblem(config.error);
+  await checkPrerequisites(root, env);
   const { domain, devPort, adminUrl, postgresPort } = config;
   const addresses = install({ domain, port: devPort });
   const apps = await discoverApps(root, devPort + 1);

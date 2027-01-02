@@ -2,7 +2,7 @@
 
 The `robkit-dev` runner behind an install's `pnpm dev`.
 
-`robkit-dev` finds every app under `apps/`, starts Postgres with Docker Compose, gives each app with a `migrate` script its own schema and role, runs that script, starts every app, and puts a proxy on port 3000 in front so each app answers on `<slug>.robkit.localhost`. The proxy listens on `127.0.0.1`, and on `::1` where the machine has it, so only this machine reaches it. It stops everything on Ctrl+C, when its terminal closes, or as soon as any app that has answered exits.
+`robkit-dev` first checks that Node and pnpm are at least the versions the install's `package.json` names, in `engines.node` and `packageManager`, and that Docker answers. It says what to install or start if one isn't ready. Then it finds every app under `apps/`, starts Postgres with Docker Compose, gives each app with a `migrate` script its own schema and role, runs that script, starts every app, and puts a proxy on port 3000 in front so each app answers on `<slug>.robkit.localhost`. The proxy listens on `127.0.0.1`, and on `::1` where the machine has it, so only this machine reaches it. It stops everything on Ctrl+C, when its terminal closes, or as soon as any app that has answered exits.
 
 While it runs, `robkit add` and `robkit migrate` ask it to start a new app or migrate one, over a socket file in a folder only the owner can open. See "For contributors" below.
 

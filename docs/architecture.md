@@ -52,11 +52,11 @@ sequenceDiagram
   R->>G: guard(rule, session state)
   G-->>R: allow, login, refresh or not-found
   alt allow
-    R-->>A: { viewer }
+    R-->>A: { outcome: "serve", viewer }
     A->>H: request, with the viewer
     H-->>B: the page
   else login, refresh or not-found
-    R-->>A: { response }
+    R-->>A: { outcome: "answer", response }
     A-->>B: redirect, 401 for a call, 403 for a write from elsewhere, or 404
   end
 ```
@@ -125,9 +125,9 @@ Arrows point from a package to what it imports when it runs. Adapters never impo
 
 ```mermaid
 flowchart TD
-  input["@robkit/input<br/>readers, InputProblem, the manifest, no I/O"]
+  input["@robkit/input<br/>readers, InputProblem, the manifest, addresses, Report"]
   guard["@robkit/guard<br/>pure guard, no I/O"]
-  session["@robkit/session<br/>tokens, requestGuard, addresses"]
+  session["@robkit/session<br/>tokens, requestGuard"]
   hono["@robkit/hono<br/>adapter"]
   express["@robkit/express<br/>adapter"]
   next["@robkit/next<br/>adapter"]

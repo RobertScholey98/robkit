@@ -20,7 +20,11 @@ import {
   type LocalRegistry,
 } from "./registry.ts";
 
-/** The apps robkit add gives the install, one on each other stack. */
+/**
+ * The apps robkit add gives the install. The example is on Start.
+ *
+ * Not covered: React SPA + Hono.
+ */
 const added = [
   // useDevStack waits for an app with this slug.
   { slug: addedSlug, stack: "react-hono" },
@@ -35,7 +39,7 @@ describe("an install from a registry", () => {
   let registry: LocalRegistry;
   /** A folder outside the repo, with no checkout above it. */
   let home: string;
-  /** The install, with its example on Start and an app on every other stack. */
+  /** The install, with its example on Start and the apps in `added`. */
   let dir: string;
   /** Whether the install had vendor/robkit/go before its first Go app. */
   let hadGoModule: boolean;
@@ -151,10 +155,18 @@ describe("an install from a registry", () => {
       "@robkit/*",
       "create-robkit",
     ]);
-    const core = registry.versions.get("@robkit/core") ?? "";
-    expect(
-      existsSync(join(dir, `node_modules/.pnpm/@robkit+core@${core}`)),
-    ).toBe(true);
+    // Read as the core app finds it. pnpm's own folder for it is named after
+    // its peers as well as its version, and those change with what npm serves.
+    const core: unknown = JSON.parse(
+      await readFile(
+        join(dir, "apps/core/node_modules/@robkit/core/package.json"),
+        "utf8",
+      ),
+    );
+    expect(core).toMatchObject({
+      name: "@robkit/core",
+      version: registry.versions.get("@robkit/core"),
+    });
   });
 
   it.each(["lint", "typecheck", "test", "build"])(

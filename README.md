@@ -67,11 +67,14 @@ flowchart LR
 - **One Postgres** holds core's schema and one schema per app. Each app's database role reaches its own schema and nothing else.
 - **The proxy** routes each subdomain to its app: `robkit-dev` on port 3000 locally, and Traefik behind Coolify in production.
 
-Every install uses the same tools: pnpm, Drizzle, shadcn on Base UI, ESLint with Prettier, Husky with lint-staged, and Vitest. An app can be built on TanStack Start, React with Hono, React with Express, Next.js, or React with a Go server.
+[docs/tour.md](docs/tour.md) walks through a new install's folders.
+
+Every install uses the same tools: pnpm, Drizzle, shadcn on Base UI, ESLint with Prettier, Husky with lint-staged, and Vitest. An app can be built on TanStack Start, React with Hono, a React single-page app with Hono, React with Express, Next.js, or React with a Go server.
 
 ## Learn more
 
 - [CONTRIBUTING.md](CONTRIBUTING.md): setting up, the gates, and how to propose a change, with or without a ticket.
+- [docs/tour.md](docs/tour.md): every folder of a new install, what it's for and which robkit package it uses.
 - [docs/architecture.md](docs/architecture.md): how a request and a session token flow, and which package depends on which.
 - [docs/adr/](docs/adr/README.md): the settled decisions and why we made them.
 - [GLOSSARY.md](GLOSSARY.md): the words robkit uses, such as install, owner, guest, role and viewer.

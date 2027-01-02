@@ -14,18 +14,16 @@ import { whereToFind, type AppDeployment } from "./deployment.ts";
 // What robkit deploy looks up on Coolify before it writes anything.
 
 /**
- * The uuid of the one of `items` named `name`, or of the only one there is.
+ * The uuid of the one of `items` named exactly `name`.
  *
- * @throws a {@link CommandProblem} naming what it found, when neither holds
+ * @throws a {@link CommandProblem} naming what it found, when none is
  */
 function pick(
   items: readonly NamedResource[],
   name: string,
   kind: string,
 ): string {
-  const chosen =
-    items.find((item) => item.name === name) ??
-    (items.length === 1 ? items[0] : undefined);
+  const chosen = items.find((item) => item.name === name);
   if (chosen) return chosen.uuid;
   const names = items.map((item) => item.name).join(", ") || "none";
   throw new CommandProblem(

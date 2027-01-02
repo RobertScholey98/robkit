@@ -22,7 +22,7 @@ pnpm create-install                                  # asks for a folder and the
 pnpm create-install ../my-install --stack start      # or asks nothing
 ```
 
-`pnpm create-install` runs `src/create-robkit-command.ts --link`: it links the install's `@robkit/*` packages to this checkout, then installs and commits as init always does. robkit's registry test runs `npm create robkit` against a local registry.
+`pnpm create-install` runs `src/create-robkit-command.ts --link`: it links the install's `@robkit/*` packages to this checkout, then installs and commits as init always does. A linked install starts from this checkout's `pnpm-lock.yaml`. It has its own copy of each package it shares with the linked packages, such as Vite and drizzle-orm, and TypeScript treats two copies as one package only when their peers are at the same versions too. pnpm keeps the lockfile's versions where they fit. robkit's registry test runs `npm create robkit` against a local registry.
 
 `pnpm create robkit` works too, unless pnpm's `minimumReleaseAgeStrict` is on: then pnpm refuses a create-robkit released in the last day, and only the install it writes exempts robkit's packages. Use `npm create robkit` on a release day.
 
@@ -53,14 +53,14 @@ for (const note of notes) console.log(note);
 
 ## Exports
 
-| Export                                                                       | What it is                                                                                                                                               |
-| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `create-robkit` (bin)                                                        | Init. Flags: `--stack <name>`, `--no-install`, `--link`                                                                                                  |
-| `robkit` (bin)                                                               | `add`, `migrate`, `upgrade`, `check`, `vendor`, `database-urls` and `deploy`, run inside an install                                                      |
-| `init(choices, dir, options)`, `InitOptions`, `InitResult`                   | Checks what init needs, generates and writes an install, then unless `install` is false, installs it and makes its first commit. Returns notes to print  |
-| `Choices`, `defaultChoices`                                                  | What init asks: `{ exampleStack }`. The default is `start`                                                                                               |
-| `stacks`, `readyStacks`, `stackFrom`, `Stack`                                | The stacks: `start` (TanStack Start), `react-hono` (React with Hono), `express` (React with Express), `next` (Next.js) and `go` (React with a Go server) |
-| `deploymentOf(...)`, `AppDeployment`, `DeploymentOptions`, `DeploymentValue` | Each app's Coolify variables, as `robkit deploy` sets them                                                                                               |
+| Export                                                                       | What it is                                                                                                                                                                                                |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `create-robkit` (bin)                                                        | Init. Flags: `--stack <name>`, `--no-install`, `--link`                                                                                                                                                   |
+| `robkit` (bin)                                                               | `add`, `migrate`, `upgrade`, `check`, `vendor`, `database-urls` and `deploy`, run inside an install                                                                                                       |
+| `init(choices, dir, options)`, `InitOptions`, `InitResult`                   | Checks what init needs, generates and writes an install, then unless `install` is false, installs it and makes its first commit. Returns notes to print                                                   |
+| `Choices`, `defaultChoices`                                                  | What init asks: `{ exampleStack }`. The default is `start`                                                                                                                                                |
+| `stacks`, `readyStacks`, `stackFrom`, `Stack`                                | The stacks: `start` (TanStack Start), `react-hono` (React with Hono), `react-spa` (a React single-page app with Hono), `express` (React with Express), `next` (Next.js) and `go` (React with a Go server) |
+| `deploymentOf(...)`, `AppDeployment`, `DeploymentOptions`, `DeploymentValue` | Each app's Coolify variables, as `robkit deploy` sets them                                                                                                                                                |
 
 ## What it must never do
 
@@ -109,7 +109,7 @@ An install that runs the tarballs `robkit vendor` packed takes no handover. Afte
 
 ### Change a template
 
-The hub, admin and core-client are template files, not packages of this repo. Init copies them into each install, so a change shows up only in installs made after it.
+The hub, admin and core-client are template files, not packages of this repo. Init copies them into each install, so a change shows up only in installs made after it, or in a preview install brought up to date.
 
 | What            | Where, under `templates/`                                                                         |
 | --------------- | ------------------------------------------------------------------------------------------------- |
@@ -121,42 +121,46 @@ The hub, admin and core-client are template files, not packages of this repo. In
 
 An install's paths match the template's: `templates/base/apps/hub/src/launcher.tsx` becomes `apps/hub/src/launcher.tsx`. The one exception is `.gitignore`, which the template keeps as `gitignore` because npm would drop it from the package.
 
-To change one:
+A generated install's `tooling/eslint` isn't a template. Init copies it from robkit's own `tooling/eslint`: `policy.js` and every rule file it imports. Change the policy there.
 
-1. **Make a linked install** from the root of your checkout:
+To change a template:
+
+1. **Make a preview install**, once, from the root of your checkout:
 
    ```sh
-   pnpm create-install ../try --stack start
+   pnpm preview-install                     # in ../robkit-preview; or name a folder, and --stack next
    ```
 
-2. **Make the change in the install first**, where you can run it. Check it there with no Docker:
+   It is a linked install, like `pnpm create-install` makes, with its dependencies installed. A change under `packages/*/src` shows up in it at once.
+
+2. **Change the template** under `packages/create-robkit/templates/`, then bring the preview up to date:
 
    ```sh
-   cd ../try
+   pnpm preview-install
+   ```
+
+   It writes only the files whose template changed and prints each one, removes the files the templates dropped, and runs `pnpm install` only when a `package.json` or `pnpm-workspace.yaml` changed. Files the templates never had, such as the lockfile and `node_modules`, stay. Edit the template, not the preview: the next run overwrites the preview's copy of any file the templates have.
+
+3. **Check it in the preview**, with no Docker:
+
+   ```sh
+   cd ../robkit-preview
    pnpm turbo run test --filter=@internal/hub-app --filter=@internal/admin-app --filter=@internal/core-client
    pnpm lint
    pnpm typecheck
    ```
 
-   These take seconds. `pnpm dev` shows the change in a browser, but it starts Postgres in Docker.
+   These take seconds. A change to admin's or the hub's screens has component tests beside it, `Admin.test.tsx` and `launcher.test.tsx`, which the first command runs.
 
-   Once the change is back in the template (step 3), `src/install-checks.test.ts` runs the same tests and lint in a fresh install made from it, with no Docker. `pnpm check` runs it, or run it alone from your checkout:
+   `pnpm dev` in the preview shows the change in a browser, but it starts Postgres in Docker. Leave it running: Vite reloads the hub and admin after each `pnpm preview-install`, and core restarts when a robkit package's source changes. An install by itself restarts nothing. pnpm hard-links every install's packages from one shared store, which Node's watch mode takes for a change, so `robkit-core serve` watches robkit's source and not `node_modules`. When a run says it installed again, stop `pnpm dev` and start it, so each app starts with what was installed.
 
-   ```sh
-   pnpm --filter create-robkit exec vitest run src/install-checks.test.ts
-   ```
-
-3. **Copy the changed files back** into the template, from the root of your checkout:
-
-   ```sh
-   cp ../try/apps/hub/src/launcher.tsx packages/create-robkit/templates/base/apps/hub/src/launcher.tsx
-   ```
-
-4. **Run create-robkit's tests.** `generate.test.ts` checks what init writes: the catalog, each stack's scripts and wiring, the CI workflow, and that every `pnpm` command the install's README names is one of its scripts. Where a test fails because you meant the change, change the test with it:
+4. **Run create-robkit's tests** from your checkout:
 
    ```sh
    pnpm --filter create-robkit test
    ```
+
+   `generate.test.ts` checks what init writes: the catalog, each stack's scripts and wiring, the CI workflow, that every `pnpm` command the install's README names is one of its scripts, and that its `tooling/eslint` is robkit's `policy.js` and what it imports, copied whole. Where a test fails because you meant the change, change the test with it. `src/install-checks.test.ts` runs the hub's, admin's and core-client's tests, lint and typecheck in a fresh install made from the templates, with no Docker, and `pnpm check` runs it too.
 
 5. **Add a changeset** for create-robkit: a template change needs one, as a change to `src` does.
 
@@ -166,7 +170,7 @@ CI's whole-stack test then makes fresh installs from the templates and drives th
 
 React + Express went in this way (stacks ticket 01). What a stack knows lives in its own files: the adapter, the template folder and the stack's whole-stack test file. Nothing else branches on its name, and the lists that do name every stack are typed by `Stack`, so the next one fails to compile or a test fails until it is added.
 
-1. **The adapter**, unless the stack's server can use one that exists. `pnpm new:package <name>` makes `packages/<name>` with its entry in `tooling/eslint/package-graph.js` and an edge from `tooling/repo-checks`. Model it on `packages/hono` or `packages/express`:
+1. **The adapter**, unless the stack's server can use one that exists, as React SPA + Hono uses `@robkit/hono`. `pnpm new:package <name>` makes `packages/<name>` with its entry in `tooling/eslint/package-graph.js` and an edge from `tooling/repo-checks`. Model it on `packages/hono` or `packages/express`:
    - `guarded(options?)` runs `requestGuard` from `@robkit/session` on a web-standard `Request`, which reads the app's settings itself, and either sends its answer as it is or hands the app's handlers the viewer the way its server library does, typed.
    - `src/guarded.test.ts` runs `conformanceCases` from `@robkit/guard/conformance` against `fakeCore()` from `@internal/test-session`, checks the guard's 401 for a call, and takes a token through the guard's callback.
    - `src/guarded.test-d.ts` says what must and mustn't compile, and `test` and `test:unit` run `vitest run --typecheck --coverage`. Coverage thresholds start at 100.

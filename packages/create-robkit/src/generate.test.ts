@@ -418,6 +418,7 @@ describe("generateInstall", () => {
       "stacks/go/vite.config.ts",
       "stacks/next/next.config.ts",
       "stacks/react-hono/vite.config.ts",
+      "stacks/react-spa/vite.config.ts",
       "stacks/start/vite.config.ts",
     ]);
     expect(
@@ -453,6 +454,7 @@ describe("generateInstall", () => {
       "stacks/express",
       "stacks/go",
       "stacks/react-hono",
+      "stacks/react-spa",
       "stacks/start",
     ];
 
@@ -478,6 +480,14 @@ describe("generateInstall", () => {
       [
         'import { serve } from "@robkit/hono/serve";',
         'import server from "./server.tsx";',
+        "serve(server);",
+      ],
+    ],
+    [
+      "stacks/react-spa/src/serve.ts",
+      [
+        'import { serve } from "@robkit/hono/serve";',
+        'import server from "./server.ts";',
         "serve(server);",
       ],
     ],
@@ -690,7 +700,28 @@ describe("generateInstall", () => {
       "@robkit/vite": at("vite"),
       "create-robkit": at("create-robkit"),
       "styled-jsx>@babel/core": "-",
+      // The checkout's drizzle-orm has none to pair with.
+      "drizzle-orm>@opentelemetry/api": "-",
     });
+  });
+
+  it("leaves drizzle-orm its optional peers in an install that isn't linked", async () => {
+    const { overrides } = workspace(await generateInstall(defaultChoices));
+
+    expect(overrides).toEqual({ "styled-jsx>@babel/core": "-" });
+  });
+
+  it("starts a linked install from this checkout's lockfile, and any other from none", async () => {
+    const lockfile = await readFile(
+      new URL("../../../pnpm-lock.yaml", import.meta.url),
+      "utf8",
+    );
+
+    const linked = await generateInstall(defaultChoices, { link: true });
+    const fromNpm = await generateInstall(defaultChoices);
+
+    expect(linked.get("pnpm-lock.yaml")).toBe(lockfile);
+    expect(fromNpm.has("pnpm-lock.yaml")).toBe(false);
   });
 
   it("points a Go app's go.mod at robkit's Go module: the checkout's under --link, vendor/robkit/go otherwise", async () => {
@@ -819,6 +850,10 @@ describe("generateInstall", () => {
   const serverOn = {
     start: { viewer: "context.viewer", core: "process.env.ROBKIT_CORE_URL" },
     "react-hono": {
+      viewer: "c.var.viewer",
+      core: "process.env.ROBKIT_CORE_URL",
+    },
+    "react-spa": {
       viewer: "c.var.viewer",
       core: "process.env.ROBKIT_CORE_URL",
     },
@@ -980,6 +1015,12 @@ describe("appFiles", () => {
   > = {
     "react-hono": {
       file: "src/routes.tsx",
+      title: "<title>notes</title>",
+      viewport:
+        '<meta name="viewport" content="width=device-width, initial-scale=1" />',
+    },
+    "react-spa": {
+      file: "index.html",
       title: "<title>notes</title>",
       viewport:
         '<meta name="viewport" content="width=device-width, initial-scale=1" />',

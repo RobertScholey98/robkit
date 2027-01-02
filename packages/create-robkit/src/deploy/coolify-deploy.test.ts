@@ -1136,17 +1136,23 @@ describe("deploy's lookups", () => {
     expect(state.applications).toHaveLength(4);
   });
 
-  it("takes Coolify's only server, whatever its name", async () => {
-    const state = host({ servers: [{ uuid: "only", name: "box" }] });
+  it.each([
+    ["projects", "project", config.project, "Robkit"],
+    ["servers", "server", config.server, "box"],
+    ["githubApps", "GitHub App", config.githubApp, "Public GitHub"],
+  ])(
+    "refuses the only %s entry when its name differs",
+    async (key, kind, requested, available) => {
+      const state = host({ [key]: [{ uuid: "only", name: available }] });
 
-    await run(state, []);
-
-    expect(
-      state.requests
-        .filter(({ path }) => path === "/applications/private-github-app")
-        .map(({ body }) => (body as { server_uuid: string }).server_uuid),
-    ).toEqual(["only", "only", "only"]);
-  });
+      await expect(run(state, [])).rejects.toThrow(
+        `No Coolify ${kind} named ${requested}. Found: ${available}.`,
+      );
+      expect(state.requests.filter(({ method }) => method !== "GET")).toEqual(
+        [],
+      );
+    },
+  );
 });
 
 describe("deploy's failures", () => {

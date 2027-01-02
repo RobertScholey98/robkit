@@ -51,4 +51,4 @@ For whoever works on this next:
 
 - One commit on this branch, "Move create-robkit's deploy code into src/deploy", went in with `--no-verify` by mistake. `pnpm check` has passed on the branch since.
 - `pnpm check` passes in WSL, not on native Windows, for the reasons ticket 25's comments give.
-- CI's `check` job fails on `main` at 6f932448, and so on this branch: `install-checks.test.ts` makes a new install whose admin app crashes `tsc`. Pull request 160 fixes that on `main`. Once it merges, rebase this branch, and tick the gate box and set the status to `done` when `gate` passes.
+- Pull request 160 fixed the `tsc` crash that failed this branch's `check` job. The branch merges ticket 25's, which has that fix. Tick the gate box and set the status to `done` once `gate` passes.

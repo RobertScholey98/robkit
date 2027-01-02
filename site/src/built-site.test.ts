@@ -44,6 +44,7 @@ describe("the built home page", () => {
     expect(links.map(({ name }) => name)).toEqual([
       "TanStack Start",
       "React + Hono",
+      "React SPA + Hono",
       "React + Express",
       "Next.js",
       "React + Go",
@@ -139,6 +140,7 @@ describe("the built Your first app page", () => {
       "Terminal",
       "apps/notes/src/home.tsx",
       "apps/notes/src/routes.tsx",
+      "apps/notes/src/client/home.tsx",
       "apps/notes/src/routes.tsx",
       "apps/notes/src/home.tsx",
       "apps/notes/src/home.tsx",
@@ -618,6 +620,21 @@ describe.each([
     stack: "react-hono",
     guide: "react-hono",
     ...serverGuide,
+  },
+  {
+    name: "React SPA + Hono",
+    stack: "react-spa",
+    guide: "react-spa",
+    whole: [
+      "src/schema.ts",
+      "src/visits.ts",
+      "src/server.ts",
+      "src/client/api.ts",
+      "src/client/router.tsx",
+      "src/client/latest-visits.tsx",
+      "src/api.test.ts",
+    ],
+    parts: [{ path: "src/api.ts", from: "export function api" }],
   },
   {
     name: "React + Express",

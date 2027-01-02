@@ -2,7 +2,7 @@
 
 The Hono adapter. `guarded` is Hono middleware that runs robkit's guard on every request and hands your handlers the viewer as `c.var.viewer`.
 
-Apps on the React with Hono stack use it, and so does admin.
+Apps on the React with Hono and React SPA with Hono stacks use it, and so does admin.
 
 ## Example
 
