@@ -27,7 +27,7 @@ flowchart LR
 
 - **Core** is the only code that reads or writes the core tables and the only holder of the signing key ([ADR 0001](adr/0001-core-owns-the-core-tables.md)).
 - **The hub** is where people sign in and launch apps. **Admin** is where the owner manages access codes, roles and apps. Both are React pages that call core from the browser through `callCore`.
-- **An app** has its own Postgres schema and role ([ADR 0007](adr/0007-one-schema-and-role-per-app.md)) and reaches core over HTTP only.
+- **An app** reaches core over HTTP only. An app with a `migrate` script gets its own Postgres schema and role ([ADR 0007](adr/0007-one-schema-and-role-per-app.md)). See [what an app needs](app-contract.md) to compare the six stacks or bring your own UI.
 - Only the proxy may reach core, because core trusts its forwarded headers for the sign-in limit ([ADR 0012](adr/0012-only-the-proxy-reaches-core.md)).
 
 ## How a request flows
