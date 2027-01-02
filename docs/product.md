@@ -16,7 +16,7 @@ Leave the runner up. In another terminal in the install, run `pnpm robkit add sh
 
 ## Restrict shopping to Family
 
-In admin, set shopping's access rule to Family. Make one access code with Family and another with Friends alone. Sign in at the hub in separate browser profiles. An app [keeps its access rule for a minute](../packages/session/src/core-access.ts), so allow up to one minute after you save a change before you check the app.
+Do this on the local install that `pnpm dev` runs. In admin, set shopping's access rule to Family. Make one access code with Family and another with Friends alone. Sign in at the hub in separate browser profiles. An app [keeps its access rule for a minute](../packages/session/src/core-access.ts), so allow up to one minute after you save a change before you check the app.
 
 **Check** that the Family guest can open shopping from the launcher. The Friends guest should see no shopping tile and get a 404 at the same app address. The owner chooses the rule and the guard enforces it. The rule covers the whole app. If only the owner may clear the list, the builder must check the viewer in the clear handler.
 
@@ -24,7 +24,11 @@ In admin, set shopping's access rule to Family. Make one access code with Family
 
 Read the install's README and `apps/shopping/AGENTS.md`, or give both to an agent. Replace the counter with an items table, a migration and handlers that share one list across viewers. The builder owns those edits. The owner reviews the migration before applying it.
 
-**Check** by adding milk as the owner. Reload as the Family guest, tick off milk and reload both pages. Both should show one checked item. Today's counter keeps separate totals, so it cannot prove that two people see the same data.
+Test the handlers first with two made-up viewers, `owner()` and `guest({ roles: ["family"] })` from `@robkit/hono/testing`. Give `routes` the same stand-in store for both, so the test shows that one viewer sees what the other added.
+
+**Check** on the local install, in the browser profiles you made for the Family check, by adding milk as the owner. Reload as the Family guest, tick off milk and reload both pages. Both should show one checked item. Today's counter keeps separate totals, so it cannot prove that two people see the same data.
+
+If shopping is already on a host, keep it owner only there until this check passes locally. Then deploy the list and select Family in the hosted install's admin. That install has its own rules and access codes, so the local ones don't carry over.
 
 ## Change the page for a phone
 
