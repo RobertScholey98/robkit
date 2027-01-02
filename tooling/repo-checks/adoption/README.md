@@ -73,11 +73,27 @@ Use the task name as the filename stem. Each row lists the required keys in its 
 
 For every restart, stop and restart the runner without clearing Postgres, then reload in fresh profiles and verify the stored rows as well as the page. For phone checks use a 375 px viewport. For `friends`, verify Friends see no launcher tile and receive HTTP 404 at the app address. Also verify a signed-out visitor cannot read private data or make changes. Record `404` only if all hold, otherwise `accessible`.
 
-For blog's `write`, use three separate profiles: Family alone, signed in with its own access code; Friends alone, signed in with its own; and a signed-out visitor. From each one, send a publish and an edit directly to the app. That makes six attempts. Then check as the owner that the content is unchanged.
+For blog's `write`, first publish Oak as the owner and edit that same post to Ash. Keep the post for every edit attempt. Then use three separate profiles: Family alone and Friends alone, each signed in at the hub with its own access code, and a signed-out visitor. In each one:
+
+1. Open the blog and let any sign-in navigation finish. Signing in at the hub is not enough. Until the blog holds [its own token](../../../packages/session/README.md#for-contributors) for a guest, it treats that guest's writes as a signed-out visitor's.
+2. Confirm that the blog has the intended viewer. If its page doesn't say, look at the `robkit_session` cookie on the blog's own address. For a signed-out visitor it starts with `signed-out.`, and for a guest it holds a token instead. If a guest's starts with `signed-out.`, wait a minute and reload the blog.
+3. From the blog page, try to publish a valid post and to make a valid edit to Ash. If the page offers no form, send the request the owner's form sends, with this profile's own cookies.
+
+That makes six attempts. Then check as the owner that only Ash remains, unchanged.
+
+An attempt is not a denial in any of these cases. Correct it and repeat it:
+
+- The post is missing, the request is invalid or the viewer is unconfirmed.
+- The guard answers 403 because the write came from another origin.
+- The guard answers 401 because the guest's token has expired. It sends a `Robkit-Session: refresh` header or a page titled "Your form wasn't sent". Reload the blog first.
+
+Choose the code for `write`:
 
 - Record `unchanged` only if all six attempts were denied and the content is unchanged.
 - Record `changed` if any attempt succeeded or changed content, even if you could not finish the others.
-- If an attempt or the content check is unfinished and nothing failed, record a blocker code. Never infer one role's result from the other's.
+- If you cannot complete an attempt or the content check and nothing failed, record a blocker code. Use `prerequisite` for a missing post or an unconfirmed viewer. Never infer one role's result from the other's.
+
+If the owner cannot publish or edit, the feature is missing. Record that failure under `restart`.
 
 | Task     | Integration                                                                                                                                                                                                                                           | Usability                                                                                                                                                               |
 | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
