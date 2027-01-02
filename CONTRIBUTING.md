@@ -58,12 +58,12 @@ The install uses your checkout's `@robkit/*` packages, so a change in `packages/
 
 There are two gates.
 
-| Command          | What it runs                                                                                                                                            | Needs Docker | Time                                       |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | ------------------------------------------ |
-| `pnpm check`     | Prettier's check, knip, lint, typecheck, and every test that needs no Docker, including a fresh install's hub, admin and core-client tests and its lint | No           | About 70 seconds cold (`--force`), 30 warm |
-| `pnpm check:all` | What CI runs: Prettier's check, knip, lint, typecheck and every test, the whole-stack test in Chromium included                                         | Yes          | About five and a half minutes on CI        |
+| Command          | What it runs                                                                                                                                            | Needs Docker | Time                                                  |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | ----------------------------------------------------- |
+| `pnpm check`     | Prettier's check, knip, lint, typecheck, and every test that needs no Docker, including a fresh install's hub, admin and core-client tests and its lint | No           | About three minutes cold (`--force`), 17 seconds warm |
+| `pnpm check:all` | What CI runs: Prettier's check, knip, lint, typecheck and every test, the whole-stack test in Chromium included                                         | Yes          | About 23 minutes on CI                                |
 
-Measured on 2026-11-06, on a Windows 11 machine with 16 threads and Node 24, at commit a49c1c7 (round 3 with ticket 19 merged). Three cold runs of `pnpm check --force` took 68, 66 and 79 seconds, and two warm runs 35 and 28 seconds. A warm run still runs repo-checks' tests, which miss turbo's cache every time. `pnpm check:all` took 5 minutes 25 seconds in [CI run 42158416018](https://github.com/RobertScholey98/robkit/actions/runs/42158416018).
+Measured on 2027-01-02 at ticket 25's branch, in WSL 2 (Ubuntu 22.04) on a Windows 11 machine with 16 threads, with Node 24 and Go 1.27. Three cold runs of `pnpm check --force` took 173, 187 and 185 seconds, and two warm runs 16 and 17 seconds. A warm run answers every task from turbo's cache, and spends its time on Prettier's check and knip. `pnpm check:all` took 22 minutes 58 seconds on `main` in [CI run 43209425997](https://github.com/RobertScholey98/robkit/actions/runs/43209425997).
 
 Run `pnpm check` while you work and `pnpm check:all` before you open a pull request. `pnpm check` prints only the output of a task that fails, and turbo's summary names the package to run again. `pnpm check:verbose` runs the same and prints every task's output. The whole-stack test needs Chromium once: `pnpm --filter @internal/e2e exec playwright install --with-deps chromium`.
 
