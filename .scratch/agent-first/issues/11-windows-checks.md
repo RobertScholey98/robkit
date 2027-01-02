@@ -21,4 +21,14 @@ From [the issue's comment](https://github.com/RobertScholey98/robkit/issues/176#
 
 - [ ] Isolate the five reproducible failures on a clean base and establish whether they are caused by test setup or product behaviour. Cover the confirmed causes with focused tests before fixing them.
 - [ ] Re-run the affected tests on native Windows, with the pinned pnpm from Corepack and no other `pnpm.exe`, and on WSL. Report failures and skips separately. Do not weaken assertions, lower thresholds, change global machine configuration or add blanket skips.
+- [ ] Re-run the two vendor exit-code tests on their own with the machine's own PATH, where pnpm 12 comes first. The checkout in the test starts the pinned 11.28.9, and the tests get exactly 3 from the build and 4 from the pack.
 - [ ] Check the cold fast gate on each and report whether the separate timeouts recur. Split off any unrelated confirmed defect rather than broadening this fix.
+
+## Comments
+
+Results on 2027-01-02, at `582d887b`:
+
+- **The four test files.** Windows with the pinned pnpm: 55 passed and 3 skipped, as they were before. WSL: 58 passed.
+- **The two vendor exit-code tests, with the machine's PATH.** Both passed on Windows, with 3 and 4, and the test's checkout ran pnpm 11.28.9. Before, it ran 12.15.0 and both got 1.
+- **`pnpm check --force` in WSL.** It passed, all 79 tasks uncached.
+- **`pnpm check --force` on Windows.** It failed, as it does on `1b8591a1`, with 75 of 79 tasks done on each. The tests this ticket fixes passed in it. [#178](https://github.com/RobertScholey98/robkit/issues/178) has the create-robkit commands that ran out of time on both. [#179](https://github.com/RobertScholey98/robkit/issues/179) has the repo-checks and site tasks that didn't finish.
