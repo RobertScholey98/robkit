@@ -6,15 +6,26 @@ import { policy } from "./policy.js";
 import { testFiles } from "./test-files.js";
 
 /**
+ * The files in a published package's src that write to the console, by
+ * the package's folder.
+ * @type {Record<string, string[]>}
+ */
+const consoleWriters = {
+  // printToConsole and reportToConsole, the defaults of every Print and Report.
+  input: ["src/report.ts"],
+  // It says Node is too old before it imports anything, so it can't import
+  // those two.
+  "create-robkit": ["src/create-robkit-command.ts"],
+};
+
+/**
  * Shared ESLint config with type-aware rules: the policy every install
  * gets too, and the rules that know robkit's own packages.
  * @param {string} tsconfigRootDir the calling package's directory, usually `import.meta.dirname`
  */
 export function config(tsconfigRootDir) {
   const published = basename(dirname(tsconfigRootDir)) === "packages";
-  // printToConsole and reportToConsole, the defaults of every Print and Report.
-  const writesToConsole =
-    basename(tsconfigRootDir) === "input" ? ["src/report.ts"] : [];
+  const writesToConsole = consoleWriters[basename(tsconfigRootDir)] ?? [];
   return defineConfig(
     policy(tsconfigRootDir, { "core-schema": coreSchema, layer }),
     {
@@ -22,8 +33,7 @@ export function config(tsconfigRootDir) {
     },
     // A published package's code prints through the Print runCommand hands
     // a command, or reports through a Report, so a test can see what it
-    // says. @robkit/input's report.ts is the one place that writes to the
-    // console.
+    // says. consoleWriters names the files that write to the console.
     published
       ? {
           files: ["src/**"],

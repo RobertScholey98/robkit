@@ -38,6 +38,15 @@ describe("console in a published package", () => {
     expect(lint("packages/input", "src/report.ts", printing)).toEqual([]);
   });
 
+  it("passes in create-robkit's entry file, which imports nothing before it checks Node", () => {
+    expect(
+      lint("packages/create-robkit", "src/create-robkit-command.ts", printing),
+    ).toEqual([]);
+    expect(
+      lint("packages/create-robkit", "src/init-command.ts", printing),
+    ).toEqual(["no-console"]);
+  });
+
   it("passes in a test helper", () => {
     expect(lint("packages/dev", "src/test/example.js", printing)).toEqual([]);
   });
