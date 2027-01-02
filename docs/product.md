@@ -16,7 +16,7 @@ Leave the runner up. In another terminal in the install, run `pnpm robkit add sh
 
 ## Restrict shopping to Family
 
-In admin, set shopping's access rule to Family. Make one access code with Family and another with Friends alone. Sign in at the hub in separate browser profiles.
+In admin, set shopping's access rule to Family. Make one access code with Family and another with Friends alone. Sign in at the hub in separate browser profiles. An app [keeps its access rule for a minute](../packages/session/src/core-access.ts), so allow up to one minute after you save a change before you check the app.
 
 **Check** that the Family guest can open shopping from the launcher. The Friends guest should see no shopping tile and get a 404 at the same app address. The owner chooses the rule and the guard enforces it. The rule covers the whole app. If only the owner may clear the list, the builder must check the viewer in the clear handler.
 
@@ -34,7 +34,14 @@ A shopper wants to tick off an item with one thumb. Use the [shared UI kit](tour
 
 ## Calculate portions without app storage
 
-The family also wants a recipe calculator. The owner selects Family. The React + Hono template includes a database-backed counter, so the builder must replace it with the calculation and omit the `migrate` script before the new app first starts. The [runner](../packages/dev/src/provision.ts) skips provisioning for apps without that script. Core still needs Postgres for sign-in.
+The family also wants a recipe calculator. The React + Hono template includes a database-backed counter, and a running `pnpm dev` migrates an app as soon as you add it. The builder removes the database code before the app first starts:
+
+1. Stop `pnpm dev`, then add the app.
+2. In the app's `package.json`, delete the `migrate` script and change `start` to `node dist/serve.js`. The template's `start` calls `migrate` first, so the app can't start in production if you delete only the script.
+3. Replace the counter and its test with the calculation. Delete `src/database.ts`, `src/schema.ts`, `src/visits.ts`, `drizzle.config.ts` and the `drizzle` folder.
+4. Start `pnpm dev` again.
+
+The [runner](../packages/dev/src/provision.ts) skips provisioning for apps without a `migrate` script. Core still needs Postgres for sign-in. The owner then selects Family in admin and allows up to one minute for the change to reach the app.
 
 **Check** that doubling 150 g returns 300 g, the Friends guest cannot open the calculator and the provision step creates no schema or login role for it.
 
