@@ -36,6 +36,8 @@ my-install/
 
 Every folder under `apps/` is an app. `robkit-dev` gives each one a subdomain, `<slug>.robkit.localhost:3000`, and an app with a `migrate` script its own Postgres schema and role.
 
+For an app without a database, see [how to add a two-file Hono app by hand](app-integration.md).
+
 | Folder         | What it is                                                                                                                                                                      | robkit packages it takes                                                            |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | `apps/core`    | Starts core. It is a `package.json` alone, whose scripts run `robkit-core`: `serve` under `pnpm dev`, and `start` in production, which gives each app its database and migrates | `@robkit/core`                                                                      |
