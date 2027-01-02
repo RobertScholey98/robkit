@@ -162,6 +162,15 @@ export function readAdoption(value: unknown) {
     return problem(
       "Mark a check blocked by the unavailable Docker engine as environment.",
     );
+  // Every task's integration and usability checks need a running install.
+  // Takeover doesn't: a maintainer's regression test can run without Postgres.
+  if (
+    value.environment.docker === null &&
+    (integration === "pass" || usability === "pass")
+  )
+    return problem(
+      "Without a Docker engine, integration and usability cannot pass. Mark each unobserved check as environment.",
+    );
   const grades = [integration, usability];
   if (takeover !== "na") grades.push(takeover);
   return { outcome: combine(grades), integration, usability, takeover };

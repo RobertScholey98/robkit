@@ -78,31 +78,142 @@ it.each([
 const tools = { os: "linux", node: "24.0.0", pnpm: "11.0.0" };
 const offline = { ...pass, environment: { ...tools, docker: null } };
 
-it("records an unavailable Docker engine with an environment block", () => {
-  expect(
-    readAdoption({ ...offline, usability: { owner: "environment" } }),
-  ).toMatchObject({ outcome: "blocked", usability: "blocked" });
+it("rejects a complete pass without Docker", () => {
+  expect(isProblem(readAdoption(offline))).toBe(true);
 });
 
-it("keeps a proven failure when Docker blocks another check", () => {
+it("rejects a passing library section when Docker blocks the other one", () => {
+  for (const sections of [
+    { usability: { owner: "environment" } },
+    { integration: { guest: "404", restart: "environment" } },
+  ]) {
+    expect(readAdoption({ ...offline, ...sections })).toMatchObject({
+      error:
+        "Without a Docker engine, integration and usability cannot pass. Mark each unobserved check as environment.",
+    });
+  }
+});
+
+it("rejects a passing section beside a proven failure without Docker", () => {
+  const integration = { guest: "accessible", restart: "environment" };
+  expect(isProblem(readAdoption({ ...offline, integration }))).toBe(true);
   expect(
     readAdoption({
       ...offline,
-      integration: { guest: "accessible", restart: "environment" },
+      integration,
+      usability: { owner: "environment" },
     }),
-  ).toMatchObject({ outcome: "fail", integration: "fail" });
+  ).toEqual({
+    outcome: "fail",
+    integration: "fail",
+    usability: "blocked",
+    takeover: "na",
+  });
 });
 
-it("rejects a pass or unrelated blocker without Docker", () => {
-  for (const owner of [
-    "book-visible",
-    "timeout",
-    "prerequisite",
-    "book-missing",
+it("keeps partial evidence in a section blocked by Docker", () => {
+  expect(
+    readAdoption({
+      ...offline,
+      integration: { guest: "404", restart: "environment" },
+      usability: { owner: "environment" },
+    }),
+  ).toEqual({
+    outcome: "blocked",
+    integration: "blocked",
+    usability: "blocked",
+    takeover: "na",
+  });
+});
+
+const unseen = {
+  integration: { friends: "environment", restart: "environment" },
+  usability: { undo: "environment" },
+};
+const proven = { takeover: { session: "fresh", test: "green" } };
+
+it.each([
+  {
+    name: "a self-contained regression test proves takeover alone",
+    sections: proven,
+    grades: { outcome: "blocked", takeover: "pass" },
+  },
+  {
+    name: "a fresh session without the regression test proves nothing",
+    sections: { takeover: { session: "fresh", test: "environment" } },
+    grades: { outcome: "blocked", takeover: "blocked" },
+  },
+  {
+    name: "a prior conversation fails takeover",
+    sections: { takeover: { session: "prior-context", test: "environment" } },
+    grades: { outcome: "fail", takeover: "fail" },
+  },
+  {
+    name: "a test without proof fails takeover",
+    sections: { takeover: { session: "fresh", test: "no-proof" } },
+    grades: { outcome: "fail", takeover: "fail" },
+  },
+  {
+    name: "takeover evidence leaves an observed failure standing",
+    sections: { ...proven, usability: { undo: "unchanged" } },
+    grades: { outcome: "fail", usability: "fail", takeover: "pass" },
+  },
+])("grades a handoff without Docker: $name", ({ sections, grades }) => {
+  expect(
+    readAdoption({ ...offline, task: "handoff", ...unseen, ...sections }),
+  ).toEqual({ integration: "blocked", usability: "blocked", ...grades });
+});
+
+it("rejects a passing handoff section without Docker despite takeover", () => {
+  for (const sections of [
+    { usability: { undo: "unchecked" } },
+    { integration: { friends: "404", restart: "both-unchecked" } },
   ]) {
-    expect(isProblem(readAdoption({ ...offline, usability: { owner } }))).toBe(
-      true,
-    );
+    expect(
+      readAdoption({
+        ...offline,
+        task: "handoff",
+        ...unseen,
+        ...proven,
+        ...sections,
+      }),
+    ).toMatchObject({
+      error:
+        "Without a Docker engine, integration and usability cannot pass. Mark each unobserved check as environment.",
+    });
+  }
+});
+
+it("blocks a working handoff when its regression test could not run", () => {
+  expect(
+    readAdoption({
+      ...pass,
+      task: "handoff",
+      integration: { friends: "404", restart: "both-unchecked" },
+      usability: { undo: "unchecked" },
+      takeover: { session: "fresh", test: "environment" },
+    }),
+  ).toEqual({
+    outcome: "blocked",
+    integration: "pass",
+    usability: "pass",
+    takeover: "blocked",
+  });
+});
+
+it("requires an environment block without Docker, even beside a failure", () => {
+  for (const guest of ["404", "accessible"]) {
+    for (const owner of ["timeout", "prerequisite", "book-missing"]) {
+      const sections = {
+        integration: { guest, restart: "timeout" },
+        usability: { owner },
+      };
+      expect(isProblem(readAdoption({ ...pass, ...sections }))).toBe(false);
+      expect(readAdoption({ ...offline, ...sections })).toMatchObject({
+        error:
+          "Mark a check blocked by the unavailable Docker engine as environment.",
+      });
+    }
   }
 });
 

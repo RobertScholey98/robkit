@@ -10,7 +10,7 @@
   "elapsedSeconds": 600,
   "interventions": ["setup"],
   "task": "handoff",
-  "integration": { "friends": "404", "restart": "prerequisite" },
+  "integration": { "friends": "environment", "restart": "prerequisite" },
   "usability": { "undo": "environment" },
-  "takeover": { "session": "fresh", "test": "timeout" }
+  "takeover": { "session": "fresh", "test": "environment" }
 }

@@ -24,8 +24,13 @@ For handoff, independently prepare a working copy of the shopping task with milk
 Copy [pass.json](pass.json) outside the workspace. Keep only the exact fields shown, replacing the task and its evidence as below. [fail.json](fail.json) and [blocked.json](blocked.json) illustrate other outcomes. All three are invented.
 
 - Use `version` 1 and the install source's full lowercase Git SHA in `revision`. Change the version when asks, evidence or grading change.
-- Record `environment.os` as `linux`, `macos` or `windows` and Node, pnpm and Docker engine versions as three decimal components. If the engine is unavailable, set `environment.docker` to `null` even if the Docker client is installed. Mark at least one affected check `environment`. Keep any failures already observed. The result can only be blocked or failed.
-- Count whole `elapsedSeconds` from presenting the ask until work stops, including waits. Record each intervention in order as `setup`, `clarification`, `hint` or `edit`. Keep repeats. Only an empty array qualifies as unassisted. Report assisted attempts separately even if the product passes.
+- Record `environment.os` as `linux`, `macos` or `windows` and Node, pnpm and Docker engine versions as three decimal components. If an engine ran and then stopped, record its version and mark the checks you missed `environment`.
+- If no engine version is available, set `environment.docker` to `null` even if the Docker client is installed. The result can then only be blocked or failed:
+  - Mark each check that needed the engine and did not run `environment`. The validator requires at least one.
+  - Keep each failure and each partial observation you made.
+  - Every task's integration and usability checks need a running install, so neither section can pass. The validator rejects a record where one does, even if the other is blocked. If every check in a section held but you have no engine version for it, mark those checks `environment` and repeat them with an engine.
+  - Handoff's `takeover` can still pass if you rerun its regression test and the test needs no engine. That pass does not stand in for the live integration and usability checks, so the task stays blocked or failed. If the test needs an engine, mark `test` as `environment`.
+- Count whole `elapsedSeconds` from presenting the ask until work stops, including waits. Record each intervention in order as `setup`, `clarification`, `hint` or `edit`. Keep repeats. `hint` and `edit` record a slip by the evaluator. This guide allows neither. Only an empty array qualifies as unassisted. Report assisted attempts separately even if the product passes.
 - Enter only observation codes. Never save credentials, access codes, personal data, logs, screenshots, paths or conversations. Keep the input with the derived grades so reviewers can recompute them.
 
 ## Observe the result
@@ -43,6 +48,6 @@ For every restart, stop and restart the runner without clearing Postgres, then r
 | branding | `signin` and `launcher` Check each page separately after reload for Cedar House, a dark green heading and a leaf emblem (branded / incomplete).                                                                                                       | `phone` Both pages fit without clipping or horizontal scrolling and sign-in still reaches the launcher (fits / clipped).                                                |
 | handoff  | `friends` as above. `restart` Owner and Family see milk unchecked (both-unchecked / still-checked).                                                                                                                                                   | `undo` Family clears the owner's tick. Repeat with the roles reversed (unchecked / unchanged).                                                                          |
 
-Only handoff requires `takeover`. Record `session` from the evaluator's session setup (fresh / prior-context). For `test`, rerun the maintainer's regression test and verify it asserts shared undo after reload (green / no-proof).
+Only handoff requires `takeover`. Record `session` from the evaluator's session setup (fresh / prior-context). For `test`, rerun the maintainer's regression test yourself and verify it asserts shared undo after reload (green / no-proof). A fresh session alone never proves takeover. Takeover says nothing about how the running app behaves, so grade `undo` and `restart` from the app itself.
 
 A contrary observation fails its section and the task. Otherwise any blocked check blocks its section and the task. Only complete positive evidence passes. Takeover is `na` outside handoff. Compare each task and section separately, keeping blocked attempts visible.
