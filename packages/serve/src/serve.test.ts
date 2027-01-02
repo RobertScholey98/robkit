@@ -305,7 +305,8 @@ describe("serve", () => {
 
     expect({ status, body }).toEqual({ status: 500, body: "fine" });
     expect(errors.mock.calls).toEqual([
-      ["server couldn't answer GET /assets/missing.css.", broke],
+      ["server couldn't answer GET /assets/missing.css."],
+      [broke],
     ]);
   });
 
@@ -398,10 +399,8 @@ describe("serve", () => {
 
     await expect.poll(() => exit.mock.calls).toEqual([[1]]);
     expect(errors.mock.calls).toEqual([
-      [
-        `server couldn't listen on 127.0.0.1:${String(port)}.`,
-        expect.objectContaining({ code: "EADDRINUSE" }),
-      ],
+      [`server couldn't listen on 127.0.0.1:${String(port)}.`],
+      [expect.objectContaining({ code: "EADDRINUSE" })],
     ]);
   });
 });

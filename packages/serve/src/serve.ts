@@ -1,6 +1,7 @@
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
 import { orExit, readServeEnv } from "@robkit/input";
 import { noSniff } from "@robkit/input/headers";
+import { reportToConsole } from "@robkit/input/report";
 import serveStatic from "serve-static";
 import { start, type RequestHandler } from "./listen.ts";
 
@@ -167,7 +168,7 @@ export function serveWith(
   stopped.then(
     (code) => process.exit(code),
     (error: unknown) => {
-      console.error(
+      reportToConsole(
         `${name} couldn't listen on ${host}:${String(port)}.`,
         error,
       );
