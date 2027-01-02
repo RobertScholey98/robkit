@@ -1,4 +1,4 @@
-import { mkdtemp, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -16,6 +16,9 @@ export async function gitEnv(identity: boolean): Promise<NodeJS.ProcessEnv> {
   const home = await mkdtemp(join(tmpdir(), "robkit-home-"));
   const config = join(home, ".gitconfig");
   await writeFile(config, "");
+  // Windows names the settings folder under USERPROFILE only if it exists,
+  // and turbo stops without one.
+  await mkdir(join(home, "AppData", "Roaming"), { recursive: true });
   const env = Object.fromEntries(
     Object.entries(process.env).filter(([key]) => !gitSettings.test(key)),
   );
