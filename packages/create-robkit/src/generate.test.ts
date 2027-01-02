@@ -700,7 +700,28 @@ describe("generateInstall", () => {
       "@robkit/vite": at("vite"),
       "create-robkit": at("create-robkit"),
       "styled-jsx>@babel/core": "-",
+      // The checkout's drizzle-orm has none to pair with.
+      "drizzle-orm>@opentelemetry/api": "-",
     });
+  });
+
+  it("leaves drizzle-orm its optional peers in an install that isn't linked", async () => {
+    const { overrides } = workspace(await generateInstall(defaultChoices));
+
+    expect(overrides).toEqual({ "styled-jsx>@babel/core": "-" });
+  });
+
+  it("starts a linked install from this checkout's lockfile, and any other from none", async () => {
+    const lockfile = await readFile(
+      new URL("../../../pnpm-lock.yaml", import.meta.url),
+      "utf8",
+    );
+
+    const linked = await generateInstall(defaultChoices, { link: true });
+    const fromNpm = await generateInstall(defaultChoices);
+
+    expect(linked.get("pnpm-lock.yaml")).toBe(lockfile);
+    expect(fromNpm.has("pnpm-lock.yaml")).toBe(false);
   });
 
   it("points a Go app's go.mod at robkit's Go module: the checkout's under --link, vendor/robkit/go otherwise", async () => {

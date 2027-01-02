@@ -231,6 +231,16 @@ async function renderSettings(files: Files, repo: RobkitRepo): Promise<void> {
     if (dir === undefined) continue;
     workspace.setIn(["overrides", name], `link:${dir.replaceAll("\\", "/")}`);
   }
+  // A linked install and the checkout each have their own drizzle-orm, and
+  // TypeScript treats the two as one package only when both pair with the
+  // same packages. The install's shadcn brings @opentelemetry/api, through
+  // @modelcontextprotocol/server 2.5.0 and later, and drizzle-orm takes it
+  // as an optional peer. The checkout installs no shadcn, so its
+  // drizzle-orm has none. This waits on the checkout's lockfile holding
+  // @opentelemetry/api too: remove it then.
+  if (repo.links.size > 0) {
+    workspace.setIn(["overrides", "drizzle-orm>@opentelemetry/api"], "-");
+  }
   files.set(
     pnpmSettings,
     await format(workspace.toString(), { filepath: pnpmSettings }),
@@ -275,6 +285,13 @@ export async function generateInstall(
       files.set(`${vendoredGoDir}/${path}`, text);
     }
   }
+  // A linked package takes what it runs on from the checkout, so a linked
+  // install has its own copy of each package the two share, such as Vite.
+  // TypeScript treats two copies as one package only when the packages they
+  // pair with, down to Vite's optional tsx, are at the same versions too, and
+  // the catalog names none of those. Starting from the checkout's lockfile,
+  // pnpm keeps each version there that still fits.
+  if (repo.lockfile !== undefined) files.set("pnpm-lock.yaml", repo.lockfile);
   // The install lints with the policy robkit lints itself with.
   for (const [name, text] of repo.lintPolicy) {
     files.set(`${lintPolicyDir}/${name}`, text);

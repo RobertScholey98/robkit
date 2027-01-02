@@ -22,7 +22,7 @@ pnpm create-install                                  # asks for a folder and the
 pnpm create-install ../my-install --stack start      # or asks nothing
 ```
 
-`pnpm create-install` runs `src/create-robkit-command.ts --link`: it links the install's `@robkit/*` packages to this checkout, then installs and commits as init always does. robkit's registry test runs `npm create robkit` against a local registry.
+`pnpm create-install` runs `src/create-robkit-command.ts --link`: it links the install's `@robkit/*` packages to this checkout, then installs and commits as init always does. A linked install starts from this checkout's `pnpm-lock.yaml`. It has its own copy of each package it shares with the linked packages, such as Vite and drizzle-orm, and TypeScript treats two copies as one package only when their peers are at the same versions too. pnpm keeps the lockfile's versions where they fit. robkit's registry test runs `npm create robkit` against a local registry.
 
 `pnpm create robkit` works too, unless pnpm's `minimumReleaseAgeStrict` is on: then pnpm refuses a create-robkit released in the last day, and only the install it writes exempts robkit's packages. Use `npm create robkit` on a release day.
 

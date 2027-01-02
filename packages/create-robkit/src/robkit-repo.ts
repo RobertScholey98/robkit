@@ -37,6 +37,11 @@ export interface RobkitRepo {
    * with `--link` to link to. Empty for any other install.
    */
   links: Map<string, string>;
+  /**
+   * The checkout's `pnpm-lock.yaml`, for an install made with `--link` to
+   * start from. Undefined for any other install.
+   */
+  lockfile?: string;
 }
 
 export interface RobkitPackage {
@@ -237,7 +242,8 @@ export async function readCarried(file: string): Promise<RobkitRepo> {
 
 /**
  * What an install takes from robkit. With `link`, it reads the checkout
- * create-robkit runs from, and names each package's folder there. Without,
+ * create-robkit runs from, its lockfile included, and names each package's
+ * folder there. Without,
  * a built create-robkit reads what its build carries, so it needs no
  * checkout, and the source reads the checkout it sits in.
  */
@@ -246,5 +252,10 @@ export async function readRobkitRepo({
 }: { link?: boolean } = {}): Promise<RobkitRepo> {
   if (!link && existsSync(carriedFile)) return readCarried(carriedFile);
   const { folders, ...repo } = await readCheckout(robkitRoot);
-  return { ...repo, links: link ? folders : new Map<string, string>() };
+  if (!link) return { ...repo, links: new Map<string, string>() };
+  return {
+    ...repo,
+    links: folders,
+    lockfile: await readFile(join(robkitRoot, "pnpm-lock.yaml"), "utf8"),
+  };
 }
