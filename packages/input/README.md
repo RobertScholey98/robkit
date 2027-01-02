@@ -86,18 +86,20 @@ The headers robkit sends with an answer, written here and nowhere else in TypeSc
 | ----------------- | ---------------------------------------------------------------------------------- |
 | `Report`          | The one shape for reporting a fault nobody calling can handle, `(message, cause?)` |
 | `reportToConsole` | Its default, which prints the message, then the cause with its stack               |
+| `Print`           | The one shape for what a command prints, `(line)`                                  |
+| `printToConsole`  | Its default, which prints the line on stdout                                       |
 
-Core's `logError`, the guard's default `onUnavailable` and `runCommand` all report through it (see `docs/conventions/errors.md`).
+Core's `logError`, the guard's default `onUnavailable` and `runCommand` all report through a `Report` (see `docs/conventions/errors.md`). `runCommand` hands each command a `Print`. This file is the only one in a published package that writes to the console, apart from create-robkit's entry file and its frozen `upgrade-handover.ts`, and the `no-console` lint rule fails any other.
 
 ### `@robkit/input/command`
 
 The one top-level handler of robkit's command lines. `@robkit/dev/cli` re-exports it.
 
-| Export                      | What it is                                                                                                                                                                                                                                                                |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `runCommand(main, report?)` | Runs a command line and returns its exit code. A thrown `CommandProblem` prints its message alone and exits 1, and so do several in an `AggregateError`, a line each. Anything else prints a line saying it's a bug and where to report it, then the error with its stack |
-| `CommandProblem`            | A problem the person running the command can fix. Its message says what to do                                                                                                                                                                                             |
-| `reportFaultsAt`            | Where a fault robkit didn't expect gets reported                                                                                                                                                                                                                          |
+| Export                              | What it is                                                                                                                                                                                                                                                               |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `runCommand(main, report?, print?)` | Runs `main(print)` and returns its exit code. A thrown `CommandProblem` prints its message alone and exits 1, and so do several in an `AggregateError`, a line each. Anything else prints a line saying it's a bug and where to report it, then the error with its stack |
+| `CommandProblem`                    | A problem the person running the command can fix. Its message says what to do                                                                                                                                                                                            |
+| `reportFaultsAt`                    | Where a fault robkit didn't expect gets reported                                                                                                                                                                                                                         |
 
 ## What it must never do
 

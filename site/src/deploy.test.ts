@@ -122,7 +122,7 @@ describe("the deploy guide", () => {
 
   it("gives each reason the dry run can give, and no other", async () => {
     const source = await readFile(
-      join(repoRoot, "packages/create-robkit/src/coolify-deploy.ts"),
+      join(repoRoot, "packages/create-robkit/src/deploy/coolify-deploy.ts"),
       "utf8",
     );
     const reasons = [

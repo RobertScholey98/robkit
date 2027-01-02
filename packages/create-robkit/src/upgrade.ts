@@ -23,6 +23,7 @@ import {
   parseJson,
   problem,
 } from "@robkit/input";
+import { printToConsole, type Print } from "@robkit/input/report";
 import { format } from "prettier";
 import { isMap, parse, parseDocument } from "yaml";
 import { installCatalog, overridesIn, pnpmSettings } from "./generate.ts";
@@ -286,6 +287,8 @@ function target(
  * In an install that runs the tarballs `robkit vendor` packed, it moves to
  * the registry's copy of this robkit itself, in {@link leaveVendor}.
  *
+ * @param print where it says what it is waiting on, `printToConsole`
+ *   unless given
  * @returns a line to print when there is nothing to upgrade, what a move
  *   off vendor/robkit changed, or `undefined` once the upgrade is done
  * @throws a {@link CommandProblem} saying what to do, for each check that
@@ -295,6 +298,7 @@ export async function upgrade(
   root: string,
   given: string | undefined,
   env: NodeJS.ProcessEnv,
+  print: Print = printToConsole,
 ): Promise<string | undefined> {
   const settings = await readFile(join(root, pnpmSettings), "utf8");
   const source = sourceOf(settings);
@@ -330,7 +334,7 @@ export async function upgrade(
   }
   // pnpm tries a registry it can't reach for over a minute before it says
   // so, so the owner hears what the wait is for.
-  console.log("Asking the registry which versions of robkit it has.");
+  print("Asking the registry which versions of robkit it has.");
   const has = await published(root, env);
   if (source === "vendor") {
     if (isProblem(has) || !has.versions.includes(from)) {

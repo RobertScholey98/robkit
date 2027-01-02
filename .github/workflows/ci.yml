@@ -57,7 +57,7 @@ jobs:
         run: node tooling/repo-checks/src/print-test-times.ts | tee -a "$GITHUB_STEP_SUMMARY"
       # Fails on a coverage threshold more than 2 points under what this run
       # just measured, and says what to raise it to.
-      - run: node tooling/repo-checks/src/check-coverage-ratchet.ts
+      - run: node tooling/repo-checks/src/coverage.ts ratchet
       # Each package's coverage report, to see what its tests miss.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
@@ -99,8 +99,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       # The same check the commit-msg hook runs, on every commit but merges.
-      - run: node tooling/repo-checks/src/check-commit-subjects.ts --range "$BASE..HEAD"
-      - run: node tooling/repo-checks/src/check-coverage-thresholds.ts "$BASE"
+      - run: node tooling/repo-checks/src/commit-subject.ts --range "$BASE..HEAD"
+      - run: node tooling/repo-checks/src/coverage.ts lowered "$BASE"
       # Fails when a published package changed and no new changeset names it.
       - run: node tooling/repo-checks/src/check-changesets.ts "$BASE"
       # Builds and packs every package as the release would publish it, and

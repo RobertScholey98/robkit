@@ -5,6 +5,7 @@ import {
   type Server,
   type ServerResponse,
 } from "node:http";
+import { printToConsole, reportToConsole } from "@robkit/input/report";
 
 /**
  * What answers each request, as Node hands it over: an Express app, or a
@@ -77,7 +78,7 @@ export function start(
     new Promise((resolve) => {
       resolve(app(request, response));
     }).catch((error: unknown) => {
-      console.error(
+      reportToConsole(
         `${name} couldn't answer ${String(request.method)} ${String(request.url)}.`,
         error,
       );
@@ -104,7 +105,7 @@ export function start(
     // sent nothing yet, one whose answer began before the signal, or an
     // upgraded one. Past the limit the stop closes them.
     const timer = setTimeout(() => {
-      console.log(
+      printToConsole(
         `${name} closed ${connections(sockets.size)} still open after ${String(limit / 1000)} seconds`,
       );
       for (const socket of sockets) socket.destroy();
@@ -116,13 +117,13 @@ export function start(
         .finally(unlisten)
         .then(
           () => {
-            console.log(`${name} stopped`);
+            printToConsole(`${name} stopped`);
             resolve(0);
           },
           (error: unknown) => {
             // The server listened and has stopped, so this is no failure
             // to listen, which is what a rejection means to the caller.
-            console.error(`${name} stopped, but its clean-up failed.`, error);
+            reportToConsole(`${name} stopped, but its clean-up failed.`, error);
             resolve(1);
           },
         );
@@ -145,7 +146,7 @@ export function start(
     }, reject);
   });
   server.listen(port, hostname, () => {
-    console.log(`${name} listening on ${hostname}:${String(port)}`);
+    printToConsole(`${name} listening on ${hostname}:${String(port)}`);
   });
   process.on("SIGTERM", stop);
   process.on("SIGINT", stop);

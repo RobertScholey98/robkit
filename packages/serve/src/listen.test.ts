@@ -218,9 +218,12 @@ describe("listenUntilStopped in this process", () => {
       [200, "fine"],
     ]);
     expect(errors.mock.calls).toEqual([
-      ["test couldn't answer GET /throws.", fault],
-      ["test couldn't answer GET /rejects.", fault],
-      ["test couldn't answer GET /begun.", fault],
+      ["test couldn't answer GET /throws."],
+      [fault],
+      ["test couldn't answer GET /rejects."],
+      [fault],
+      ["test couldn't answer GET /begun."],
+      [fault],
     ]);
     expect(await served).toBe(0);
   });
@@ -247,7 +250,8 @@ describe("listenUntilStopped in this process", () => {
 
     expect(await served).toBe(1);
     expect(errors.mock.calls).toEqual([
-      ["test stopped, but its clean-up failed.", failed],
+      ["test stopped, but its clean-up failed."],
+      [failed],
     ]);
     expect(lines()).toEqual([listening]);
     expect(process.listenerCount("SIGTERM")).toBe(0);

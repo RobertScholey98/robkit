@@ -93,4 +93,22 @@ describe("runCommand", () => {
       ],
     });
   });
+
+  it("hands the command the print it was given", async () => {
+    const printed: string[] = [];
+
+    const code = await runCommand(
+      (print) => {
+        print("Added apps/notes.");
+        return Promise.resolve(0);
+      },
+      () => undefined,
+      (line) => printed.push(line),
+    );
+
+    expect({ code, printed }).toEqual({
+      code: 0,
+      printed: ["Added apps/notes."],
+    });
+  });
 });

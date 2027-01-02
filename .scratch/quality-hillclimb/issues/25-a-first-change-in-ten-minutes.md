@@ -24,14 +24,14 @@ Raises rubric category 10 (nice to work in as a human). Evidence: `../research/c
 
 **Blocked by:** 21, 22, 24, 26
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] test-session, test-postgres and e2e have READMEs
 - [x] A first-change section, a quiet `pnpm check` and `docs/tour.md` exist
 - [x] `robkit-dev` checks its prerequisites first, with a test for each failure
 - [x] A template preview loop exists and is documented
 - [x] The other tickets' doc edits are applied, and the timing table is measured again
-- [ ] The PR's CI `gate` job passes on GitHub
+- [x] The PR's CI `gate` job passes on GitHub
 
 ## Comments
 
@@ -62,4 +62,4 @@ For whoever works on this next:
 - `pnpm check` can't pass on this Windows machine natively: `@internal/go` needs Go, which is installed in WSL alone. It passes in WSL with Windows' folders off `PATH`. With them on, `exec.test.ts` gets `EACCES` where it expects `ENOENT`.
 - `affected-apps.test.ts`'s two `pushedTo` tests fail on native Windows on `main` too.
 - The timing table's times are from WSL, not native Windows as before, so they don't compare with November's.
-- Pull request 160 fixed the `tsc` crash that failed this branch's `check` job. The branch merges `feat/frontend-template`, which has that fix. Tick the gate box and set the status to `done` once `gate` passes.
+- CI's `gate` job passes on pull request 69 at 96bedf44: [run 53230631859](https://github.com/RobertScholey98/robkit/actions/runs/53230631859).

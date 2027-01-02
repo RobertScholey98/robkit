@@ -3,6 +3,7 @@
 // needs. pnpm dev and robkit deploy set these variables. See
 // docs/conventions/input.md.
 
+import { reportToConsole } from "./report.ts";
 import type { Slug } from "./slug.ts";
 import {
   readAppSlug,
@@ -66,7 +67,7 @@ export function readGuardEnv(
  */
 export function orExit<T>(read: T | InputProblem): T {
   if (!isProblem(read)) return read;
-  console.error(read.error);
+  reportToConsole(read.error);
   // eslint-disable-next-line robkit/layer -- the one exit, for a server's start; the browser never calls it
   process.exit(1);
 }

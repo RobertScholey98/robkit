@@ -57,10 +57,8 @@ describe("serve, when a file can't be read", () => {
     expect(answer.status).toBe(500);
     expect(app).not.toHaveBeenCalled();
     expect(errors.mock.calls).toEqual([
-      [
-        "server couldn't answer GET /assets/page.css.",
-        new Error("serve-static couldn't send a file.", { cause: failure }),
-      ],
+      ["server couldn't answer GET /assets/page.css."],
+      [new Error("serve-static couldn't send a file.", { cause: failure })],
     ]);
   });
 });

@@ -11,6 +11,6 @@ export {
   type AppDeployment,
   type DeploymentOptions,
   type DeploymentValue,
-} from "./deployment.ts";
+} from "./deploy/index.ts";
 export { init, type InitOptions, type InitResult } from "./init.ts";
 export { robkitCommands } from "./robkit-commands.ts";

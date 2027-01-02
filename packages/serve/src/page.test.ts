@@ -207,10 +207,8 @@ describe("servePage", () => {
 
     expect(status).toBe(500);
     expect(errors.mock.calls).toEqual([
-      [
-        "server couldn't answer GET /.",
-        new Error(`serve-static couldn't send ${join(gone, "index.html")}.`),
-      ],
+      ["server couldn't answer GET /."],
+      [new Error(`serve-static couldn't send ${join(gone, "index.html")}.`)],
     ]);
   });
 

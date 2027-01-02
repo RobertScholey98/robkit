@@ -1,5 +1,5 @@
 import { CommandProblem } from "@robkit/dev/cli";
-import { isRecord } from "@robkit/input";
+import { type InputProblem, isProblem } from "@robkit/input";
 
 // The Coolify API as robkit deploy calls it: one request with its deadline,
 // and what to check when Coolify, or something in front of it, refuses.
@@ -55,15 +55,6 @@ export function describeDuration(ms: number): string {
   if (ms < 1000) return `${String(ms)} ms`;
   if (ms < 60_000) return `${String(Math.round(ms / 1000))} seconds`;
   return `${String(Math.round(ms / 60_000))} minutes`;
-}
-
-export function fieldOf(value: unknown, key: string): unknown {
-  return isRecord(value) ? value[key] : undefined;
-}
-
-export function stringFieldOf(value: unknown, key: string): string | undefined {
-  const found = fieldOf(value, key);
-  return typeof found === "string" ? found : undefined;
 }
 
 function describeError(error: unknown): string {
@@ -132,15 +123,24 @@ export async function callCoolify(
   }
 }
 
-export async function readFromCoolify(
+/**
+ * What Coolify answers `GET path`, read with `read`.
+ *
+ * @throws a {@link CommandProblem} saying what to check when the call fails
+ *   or `read` refuses the answer
+ */
+export async function readFromCoolify<T>(
   api: CoolifyApi,
   path: string,
-): Promise<unknown> {
+  read: (json: unknown) => T | InputProblem,
+): Promise<T> {
   const result = await callCoolify(api, "GET", path);
   if (result.outcome === "failed") {
     throw new CommandProblem(
       `Couldn't read Coolify's ${path.slice(1)}: ${describeFailure(result)}`,
     );
   }
-  return result.body;
+  const value = read(result.body);
+  if (isProblem(value)) throw new CommandProblem(value.error);
+  return value;
 }

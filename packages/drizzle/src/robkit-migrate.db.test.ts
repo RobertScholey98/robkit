@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 import { robkitMigrate as robkitMigrateHere } from "./robkit-migrate.ts";
 import { adminUrlFor, freshDatabase, query } from "./test/fresh-database.ts";
 
@@ -88,15 +88,16 @@ describe("robkit-migrate", () => {
 
   it("says it migrated and returns 0, in process", async () => {
     const databaseUrl = await freshDatabase();
-    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
-    onTestFinished(() => {
-      log.mockRestore();
-    });
+    const printed: string[] = [];
 
     expect(
-      await robkitMigrateHere([fixtures], { DATABASE_URL: databaseUrl }),
+      await robkitMigrateHere(
+        [fixtures],
+        { DATABASE_URL: databaseUrl },
+        (line) => printed.push(line),
+      ),
     ).toBe(0);
-    expect(log.mock.calls).toEqual([["migrated"]]);
+    expect(printed).toEqual(["migrated"]);
     expect(await tablesIn(databaseUrl)).toHaveLength(3);
   });
 

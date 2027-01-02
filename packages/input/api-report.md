@@ -107,6 +107,8 @@ export function isLocal(domain: string): boolean;
 ## @robkit/input/report
 
 ```ts
+export type Print = (line: string) => void;
+export const printToConsole: Print;
 export type Report = (message: string, cause?: unknown) => void;
 export const reportToConsole: Report;
 ```
@@ -119,8 +121,9 @@ export class CommandProblem extends Error {
 }
 export const reportFaultsAt: "https://github.com/RobertScholey98/robkit/issues";
 export function runCommand(
-  main: () => Promise<number | undefined>,
+  main: (print: Print) => Promise<number | undefined>,
   report?: Report,
+  print?: Print,
 ): Promise<number>;
 ```
 

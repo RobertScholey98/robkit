@@ -8,7 +8,7 @@ import { robkitCore } from "./robkit-core.ts";
 // without its query's values, as createApp reports a route's.
 process.exit(
   await runCommand(
-    () => robkitCore(process.argv.slice(2), process.env),
+    (print) => robkitCore(process.argv.slice(2), process.env, print),
     withoutQueryValues(reportToConsole),
   ),
 );

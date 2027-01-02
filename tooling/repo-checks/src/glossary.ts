@@ -53,7 +53,7 @@ export const exceptions: Exceptions = {
     },
     {
       word: "service",
-      file: "packages/create-robkit/{src/coolify-api.ts,templates/base/docs/deploy.md}",
+      file: "packages/create-robkit/{src/deploy/coolify-api.ts,templates/base/docs/deploy.md}",
       text: "service token",
       why: "Cloudflare Access's name for a token a program holds.",
     },

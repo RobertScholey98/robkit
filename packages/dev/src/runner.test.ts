@@ -4,7 +4,8 @@ import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { CommandProblem } from "@robkit/input/command";
+import { describe, expect, it } from "vitest";
 import { runDev } from "./runner.ts";
 
 const bin = fileURLToPath(new URL("robkit-dev-command.ts", import.meta.url));
@@ -44,18 +45,23 @@ describe("runDev", () => {
     );
   });
 
-  it("exits 1, starting nothing, when a setting won't do", async () => {
+  it("refuses a setting that won't do as a CommandProblem, starting and printing nothing", async () => {
     const root = await emptyInstall();
-    const printed: unknown[] = [];
-    const error = vi.spyOn(console, "error").mockImplementation((line) => {
-      printed.push(line);
-    });
-    onTestFinished(() => {
-      error.mockRestore();
-    });
+    const printed: string[] = [];
 
-    expect(await runDev(root, { ROBKIT_DEV_PORT: "nope" })).toBe(1);
-    expect(printed).toEqual([expect.stringContaining("ROBKIT_DEV_PORT")]);
+    const running = runDev(
+      root,
+      { ROBKIT_DEV_PORT: "0" },
+      { print: (line) => printed.push(line) },
+    );
+
+    await expect(running).rejects.toEqual(
+      new CommandProblem(
+        'ROBKIT_DEV_PORT is "0", which isn\'t a port. Set it to a whole number from 1 to 65535, or leave it unset for 3000.',
+      ),
+    );
+    await expect(running).rejects.toBeInstanceOf(CommandProblem);
+    expect(printed).toEqual([]);
   });
 
   it("prints one line saying so when run outside an install", async () => {

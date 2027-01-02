@@ -6,7 +6,7 @@
 import { runCommand } from "@robkit/dev/cli";
 import { previewInstall } from "./preview.ts";
 
-process.exitCode = await runCommand(async () => {
-  console.log(await previewInstall(process.argv.slice(2), process.cwd()));
+process.exitCode = await runCommand(async (print) => {
+  print(await previewInstall(process.argv.slice(2), process.cwd()));
   return 0;
 });

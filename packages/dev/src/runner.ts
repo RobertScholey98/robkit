@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { install } from "@robkit/input/addresses";
 import { isProblem, type Slug } from "@robkit/input";
 import { CommandProblem } from "@robkit/input/command";
+import { printToConsole, type Print } from "@robkit/input/report";
 import { appEnv, type InstallFacts, ownSettings } from "./app-env.ts";
 import { untilAnswering } from "./answering.ts";
 import {
@@ -48,6 +49,8 @@ export interface DevOptions {
    * fetches its modules.
    */
   startLimitMs?: number;
+  /** Where the runner's own lines go: `printToConsole` unless given. */
+  print?: Print;
 }
 
 /**
@@ -74,16 +77,18 @@ function problemsIn(error: unknown): string | undefined {
  * SIGHUP, when its output closes, or as soon as any app exits.
  *
  * While it runs, it listens on a socket file for requests to add an app,
- * or to migrate one, from the `robkit` command.
+ * or to migrate one, from the `robkit` command. Says where each app
+ * answers, and why it stopped, through `print`.
  *
  * @returns the exit code: 0 after a signal, 1 if an app exited
- * @throws what failed while starting or stopping, once everything stopped:
- *   one failure as it is, or several in an AggregateError
+ * @throws a {@link CommandProblem} for a setting that won't do, before
+ *   anything starts; otherwise what failed while starting or stopping, once
+ *   everything stopped: one failure as it is, or several in an AggregateError
  */
 export async function runDev(
   root: string,
   shell: NodeJS.ProcessEnv,
-  { startLimitMs = 5 * 60_000 }: DevOptions = {},
+  { startLimitMs = 5 * 60_000, print = printToConsole }: DevOptions = {},
 ): Promise<number> {
   if (!existsSync(join(root, "robkit.json"))) {
     throw new CommandProblem(
@@ -92,10 +97,7 @@ export async function runDev(
   }
   const env = await withInstallEnv(root, shell);
   const config = readDevConfig(env);
-  if (isProblem(config)) {
-    console.error(config.error);
-    return 1;
-  }
+  if (isProblem(config)) throw new CommandProblem(config.error);
   await checkPrerequisites(root, env);
   const { domain, devPort, adminUrl, postgresPort } = config;
   const addresses = install({ domain, port: devPort });
@@ -163,7 +165,7 @@ export async function runDev(
         unwatchedExit(`${app.slug} exited with ${how} before it answered.`);
         return;
       }
-      console.error(`${app.slug} exited (${how}), stopping`);
+      print(`${app.slug} exited (${how}), stopping`);
       stop("failed");
     });
     // Emitted instead of exit when the app can't start, such as pnpm
@@ -174,7 +176,7 @@ export async function runDev(
         unwatchedExit(problem.message);
         return;
       }
-      if (!stopping()) console.error(`${app.slug} couldn't start, stopping`);
+      if (!stopping()) print(`${app.slug} couldn't start, stopping`);
       failures.push(problem);
       stop("failed");
     });
@@ -324,7 +326,7 @@ export async function runDev(
     apps.push(app);
     facts.catalog = about.catalog;
     for (const route of routesFor([app], domain)) proxy?.route(route);
-    console.log(`${slug} is ready at ${origin}`);
+    print(`${slug} is ready at ${origin}`);
     return {
       outcome: "done",
       message: `pnpm dev started ${slug} at ${origin}.`,
@@ -379,7 +381,7 @@ export async function runDev(
       if (stopping()) return stoppingAnswer;
       const answered = await answer(request);
       if (answered.outcome === "refused" && answered !== stoppingAnswer) {
-        console.error(
+        print(
           `pnpm dev couldn't ${request.operation} ${request.slug}. ${answered.message}`,
         );
       }
@@ -440,9 +442,7 @@ export async function runDev(
       for (const app of apps) {
         void untilAnswering(app.port, signal).then((up) => {
           if (up && !stopping()) {
-            console.log(
-              `${app.slug} is ready at ${addresses.origin(app.slug)}`,
-            );
+            print(`${app.slug} is ready at ${addresses.origin(app.slug)}`);
           }
         });
       }

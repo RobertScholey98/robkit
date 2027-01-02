@@ -42,15 +42,18 @@ async function robkitNamesInSource(): Promise<Map<string, string[]>> {
 const otherSettings = [
   {
     name: "<SLUG>_DATABASE_URL",
-    file: "packages/create-robkit/src/deployment.ts",
+    file: "packages/create-robkit/src/deploy/deployment.ts",
     reads: /toUpperCase\(\)\}_DATABASE_URL`/,
   },
-  { name: "COOLIFY_URL", file: "packages/create-robkit/src/env.ts" },
-  { name: "COOLIFY_TOKEN", file: "packages/create-robkit/src/env.ts" },
-  { name: "CF_ACCESS_CLIENT_ID", file: "packages/create-robkit/src/env.ts" },
+  { name: "COOLIFY_URL", file: "packages/create-robkit/src/deploy/env.ts" },
+  { name: "COOLIFY_TOKEN", file: "packages/create-robkit/src/deploy/env.ts" },
+  {
+    name: "CF_ACCESS_CLIENT_ID",
+    file: "packages/create-robkit/src/deploy/env.ts",
+  },
   {
     name: "CF_ACCESS_CLIENT_SECRET",
-    file: "packages/create-robkit/src/env.ts",
+    file: "packages/create-robkit/src/deploy/env.ts",
   },
   { name: "PORT", file: "packages/input/src/env.ts" },
   { name: "HOST", file: "packages/input/src/env.ts" },

@@ -6,6 +6,7 @@ import { basename, dirname, extname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isProblem, readDatabaseUrl, type Env } from "@robkit/input";
 import { CommandProblem } from "@robkit/input/command";
+import { printToConsole, type Print } from "@robkit/input/report";
 import {
   provisionDatabases,
   readProvisionConfig,
@@ -42,6 +43,7 @@ const servingFile = fileURLToPath(
 export async function robkitCore(
   args: readonly string[],
   env: Env,
+  print: Print = printToConsole,
 ): Promise<number> {
   const [command, ...rest] = args;
   if (rest.length > 0 || command === undefined) {
@@ -53,12 +55,12 @@ export async function robkitCore(
       // touches the database.
       const config = readCoreConfig(env);
       if (isProblem(config)) throw new CommandProblem(config.error);
-      await provision(env);
-      await migrateCore(env);
+      await provision(env, print);
+      await migrateCore(env, print);
       return serveWithoutSecrets(env);
     }
     case "migrate":
-      await migrateCore(env);
+      await migrateCore(env, print);
       return 0;
     case "serve": {
       const own = fileURLToPath(import.meta.url);
@@ -78,10 +80,10 @@ export async function robkitCore(
  * neither it says it skips the step. With one alone it stops: a typo must
  * not leave apps without a database in silence.
  */
-async function provision(env: Env): Promise<void> {
+async function provision(env: Env, print: Print): Promise<void> {
   const set = provisionSecrets.filter((name) => (env[name] ?? "") !== "");
   if (set.length === 0) {
-    console.log(
+    print(
       "Skipping the provision step: ROBKIT_ADMIN_DATABASE_URL and ROBKIT_DB_SECRET aren't set.",
     );
     return;
@@ -92,7 +94,7 @@ async function provision(env: Env): Promise<void> {
   if (provisioned.outcome !== "provisioned") {
     throw new CommandProblem(refusalMessage(provisioned));
   }
-  console.log(`provisioned ${config.slugs.join(", ")}`);
+  print(`provisioned ${config.slugs.join(", ")}`);
 }
 
 function refusalMessage(refusal: ProvisionRefusal): string {
@@ -106,11 +108,11 @@ function refusalMessage(refusal: ProvisionRefusal): string {
   }
 }
 
-async function migrateCore(env: Env): Promise<void> {
+async function migrateCore(env: Env, print: Print): Promise<void> {
   const databaseUrl = readDatabaseUrl(env);
   if (isProblem(databaseUrl)) throw new CommandProblem(databaseUrl.error);
   await migrate(databaseUrl);
-  console.log("core migrated");
+  print("core migrated");
 }
 
 /**

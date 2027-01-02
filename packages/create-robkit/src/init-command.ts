@@ -21,7 +21,7 @@ function fail(message: string): never {
   throw new CommandProblem(message);
 }
 
-process.exitCode = await runCommand(async () => {
+process.exitCode = await runCommand(async (print) => {
   const { values, positionals } = readArgs(
     {
       allowPositionals: true,
@@ -45,7 +45,7 @@ process.exitCode = await runCommand(async () => {
       : { folder: given ?? fail(usage), stack: stackFrom(values.stack) };
   // Printed before the install's output, so the next steps come last.
   if (asked) {
-    console.log(`
+    print(`
 The same install without the questions:
 
   ${commandFor(answers, { install, link })}
@@ -56,7 +56,7 @@ The same install without the questions:
     link,
     install,
   });
-  for (const note of notes) console.log(note);
+  for (const note of notes) print(note);
   const steps = [
     // Quoted when it has a space. --stack skips the wizard's check of the
     // name, so one no quoting keeps is printed as it was typed.
@@ -64,7 +64,7 @@ The same install without the questions:
     ...(install ? [] : ["pnpm install"]),
     "pnpm dev",
   ];
-  console.log(`Made a robkit install in ${dir}. Next:
+  print(`Made a robkit install in ${dir}. Next:
 
 ${steps.map((step) => `  ${step}`).join("\n")}
 
