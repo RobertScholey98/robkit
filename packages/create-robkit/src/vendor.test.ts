@@ -95,6 +95,12 @@ describe("vendorPackages", () => {
           join(root, "package.json"),
           JSON.stringify({ private: true, packageManager }),
         );
+        // A real checkout is a workspace. In one, pnpm run from a package's
+        // folder finds the packageManager the root names.
+        await writeFile(
+          join(root, "pnpm-workspace.yaml"),
+          "packages:\n  - packages/*\n",
+        );
         for (const [path, text] of Object.entries(withGo ? goModule : {})) {
           await mkdir(join(root, "go", path, ".."), { recursive: true });
           await writeFile(join(root, "go", path), text);
@@ -203,12 +209,7 @@ describe("vendorPackages", () => {
 
       it("packs what a linked package runs on, though the install doesn't link it", async () => {
         const { dir, root, checkout } = await linkedToBroken();
-        // The checkout is a workspace: broken runs on helper, and builds
-        // with tooling, which stays out.
-        await writeFile(
-          join(root, "pnpm-workspace.yaml"),
-          "packages:\n  - packages/*\n",
-        );
+        // broken runs on helper, and builds with tooling, which stays out.
         const manifest = (name: string, more: object = {}) =>
           JSON.stringify({
             name,
@@ -267,12 +268,8 @@ describe("vendorPackages", () => {
         ]);
       });
 
-      /** Makes the checkout at `root` a workspace, and gives its package `code`. */
+      /** Gives `code` to the package in the checkout at `root`. */
       async function withCode(root: string, code: string, version = "0.0.0") {
-        await writeFile(
-          join(root, "pnpm-workspace.yaml"),
-          "packages:\n  - packages/*\n",
-        );
         const checkout = join(root, "packages", "broken");
         await writeFile(
           join(checkout, "package.json"),
