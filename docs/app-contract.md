@@ -31,12 +31,25 @@ Each stack name links to its scripts and dependencies. Each generated app has a 
 
 ## Change one layer
 
-- **No page.** In `react-hono`, keep `app.use(guarded())` before your routes. Replace the form and render step with a JSON handler. If Node can run your source directly, call [`serve(app)`](../packages/hono/src/serve.ts) and point `dev` and `start` at that file. Drop the Vite build and unused React, UI and CSS imports and dependencies. Keep the migration step in `start` if you still store data.
+- **No page.** [Convert `react-hono` to JSON](#convert-react-hono-to-json), or start from the [two-file clock](https://github.com/RobertScholey98/robkit/blob/265661dc7a12130200e3872d3cc41e44875cb4cb/docs/app-integration.md), which has no page, build or storage. The clock is the shortest path for a new app.
 - **Your own page.** In `react-spa`, keep the guarded API and replace the client. Adapt the [Vite setup](../packages/create-robkit/templates/stacks/react-spa/vite.config.ts) to your client so page requests still pass through Hono in dev. Have your build write `dist/index.html` and `dist/assets`, or change the [page fallback](../packages/create-robkit/templates/stacks/react-spa/src/server.ts) and [file locations](../packages/hono/src/serve.ts) together. Keep private data out of `public` and `dist/assets`. Hono's production server serves both before the guard. For a smaller change, replace the [shared components](../packages/create-robkit/templates/stacks/react-spa/src/client/home.tsx) and [style imports](../packages/create-robkit/templates/stacks/react-spa/src/client/styles.css) in your app, leaving the shared package for other apps.
 - **Your own calls.** Call the API on the app's origin. Use [`sessionFetch`](../packages/react/src/session-fetch.ts) or handle the [guard's marked 401](../packages/session/src/lapsed.ts) yourself. Navigate to the returned login or refresh location with the current page as `next`. Leave ordinary API errors to the page.
 - **No app storage.** Remove the visit queries and database setup, omit `migrate` entirely and remove the migration command from `start`. Even a no-op script opts in. Drop unused database dependencies and generation scripts. To replace Drizzle instead, keep `migrate`, use the app's `DATABASE_URL` and make repeat runs safe. Go's migration journal is one example.
 
 The visit button, counter, sample queries and initial migration work together to exercise reads and writes. They belong in an example or test fixture. If you maintain a stack, keep its [whole-stack journeys](../tooling/repo-checks/src/stack-journeys.ts) running against that example. In an existing app, leave applied migrations in place and test your own routes with the viewers they allow.
+
+## Convert react-hono to JSON
+
+Removing the Vite build alone isn't enough. Node doesn't load `.tsx` files, so `node src/serve.ts` stops with `ERR_UNKNOWN_FILE_EXTENSION` while any import still leads to one. `pnpm typecheck` doesn't catch that. Change all of these in your app:
+
+1. **Modules.** Rename `src/server.tsx` and `src/routes.tsx` to `.ts`. Update the imports in `src/serve.ts` and `src/server.ts` to match. In `src/routes.ts`, return `c.json(...)` and remove `Page` and the React, UI and `./styles.css?url` imports. Delete `src/styles.css`.
+2. **Guard.** Leave `app.use(guarded())` before `app.route(...)` in `src/server.ts`. `src/serve.ts` still passes that app to [`serve`](../packages/hono/src/serve.ts).
+3. **Scripts.** Set `dev` to `node --watch src/serve.ts` and `start` to `node --run migrate && node src/serve.ts`. Remove `build`.
+4. **Vite and React.** Delete `vite.config.ts`. Vitest loads it too, and fails once the packages it imports are gone. Remove `vite`, `@robkit/vite`, `@hono/vite-dev-server`, `tailwindcss`, `@tailwindcss/vite`, `@internal/ui`, `react`, `react-dom` and their `@types` packages from `package.json`. Keep `vitest`, which runs without a config file.
+5. **Types.** In `tsconfig.json`, remove `jsx` and take `vite/client` out of `types`. Keep `node`.
+6. **Tests.** Rename `src/routes.test.tsx` to `.ts`, import `./routes.ts` and check the JSON instead of the HTML. Keep `guardedAs` for the viewer. It works only in tests, so it can't replace `guarded()`.
+
+These steps remove the page and leave the visits, migrations and `DATABASE_URL` in place. To remove storage from a new app too, follow **No app storage** above and delete `src/visits.ts`, `src/database.ts`, `src/schema.ts`, `drizzle.config.ts`, `drizzle/` and any imports of them. `start` is then `node src/serve.ts`. Update the app's `AGENTS.md`, which still describes Vite and the database.
 
 ## After a change or upgrade
 
