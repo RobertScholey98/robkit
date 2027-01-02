@@ -24,10 +24,12 @@ The vendor test's failure is the test's. `robkit vendor` runs pnpm in the checko
 - [x] A linked install's drizzle-orm goes without `@opentelemetry/api`, as the checkout's does
 - [x] `pnpm typecheck` passes in a linked install on each of start, next, express and react-hono
 - [x] The vendor test's checkout and install name their pnpm, as real ones do
+- [x] The registry test finds core whatever peers pnpm names its folder after
 - [ ] R has said whether a linked install should share one copy of each such package with the checkout instead
 
 ## Comments
 
 - The `@opentelemetry/api` override is a pin. It waits on the checkout's lockfile holding `@opentelemetry/api` too, which it would if the checkout installed shadcn. `generate.ts` says so beside it.
 - Both fixes keep two copies in step. Neither removes the second copy. Any package in an install and not in the checkout can bring another optional peer and break this again. The lasting fix is one copy of each shared package, and that changes how a linked install runs, so it is R's call.
-- Not checked: the React + Go stack's linked install, and `pnpm check:all`, which needs Docker and Linux.
+- `@opentelemetry/api` also broke the registry test, which makes an install that isn't linked. Core runs on drizzle-orm, so pnpm now names core's folder `@robkit+core@0.0.0_@opentelemetry+api@1.9.1`, and the test looked for `@robkit+core@0.0.0`. Core was installed all along. It fails on `main` at 6f932448 too, where the typecheck crash stopped CI before it ran. The test now reads core's version through `apps/core`.
+- Not checked: the React + Go stack's linked install.
