@@ -12,3 +12,7 @@
 - [ ] Cover a restricted guest, a shared list surviving reload, a custom UI, a service without app storage and a new maintainer continuing the work.
 - [ ] For each journey give an observable check, responsibility boundary and current gap. Distinguish product targets from present behaviour.
 - [ ] Account for the one-minute access-rule cache when checking newly changed permissions. For a storage-free app, show when to stop and restart dev so the generated migration never runs, and remove the migration call from production startup as well as the `migrate` script.
+
+## Comments
+
+- [Storage-free wiring](https://github.com/RobertScholey98/robkit/issues/162#issuecomment-8298979340): "Storage-free journey clarification for #173: the step that replaces the counter needs to cover both ends of its wiring. Remove the `visits` import and argument from `src/server.tsx` while keeping the guard, remove the `Visits` type and parameter from `src/routes.tsx` when replacing the counter, and update the test. The example should typecheck without `src/visits.ts`. This stays within the existing docs-only ticket, not a template change."

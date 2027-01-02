@@ -36,10 +36,15 @@ A shopper wants to tick off an item with one thumb. Use the [shared UI kit](tour
 
 The family also wants a recipe calculator. The React + Hono template includes a database-backed counter, and a running `pnpm dev` migrates an app as soon as you add it. The builder removes the database code before the app first starts:
 
-1. Stop `pnpm dev`, then add the app.
-2. In the app's `package.json`, delete the `migrate` script and change `start` to `node dist/serve.js`. The template's `start` calls `migrate` first, so the app can't start in production if you delete only the script.
-3. Replace the counter and its test with the calculation. Delete `src/database.ts`, `src/schema.ts`, `src/visits.ts`, `drizzle.config.ts` and the `drizzle` folder.
-4. Start `pnpm dev` again.
+1. Stop `pnpm dev`, then run `pnpm robkit add portions --stack react-hono`.
+2. In the app's `package.json`, delete the `migrate` and `db:generate` scripts and change `start` to `node dist/serve.js`. The template's `start` calls `migrate` first, so the app can't start in production if you delete only the script.
+3. In `src/server.tsx`, delete the `visits` import and call `routes()` with no argument. Keep `app.use(guarded())` above that call. It enforces the access rule.
+4. In `src/routes.tsx`, delete the `Visits` import and the `visits` parameter of `routes`. Replace the `/visits` route, and the count that `Page` takes and shows, with the calculation.
+5. In `src/routes.test.tsx`, delete the `Visits` import, `visitsInMemory` and the `visits` parameter of `appAs`. Replace the counter tests with a test of the calculation. Keep `guardedAs(viewer)`, which stands in for the guard in a test.
+6. Delete `src/database.ts`, `src/schema.ts`, `src/visits.ts`, `drizzle.config.ts` and the `drizzle` folder.
+7. In `apps/portions`, run `pnpm remove @robkit/drizzle drizzle-orm postgres drizzle-kit`.
+8. In the same folder, run `pnpm typecheck` and `pnpm test`. An error that names `visits` means some of the counter is left.
+9. Start `pnpm dev` again.
 
 The [runner](../packages/dev/src/provision.ts) skips provisioning for apps without a `migrate` script. Core still needs Postgres for sign-in. The owner then selects Family in admin and allows up to one minute for the change to reach the app.
 
