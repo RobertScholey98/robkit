@@ -26,3 +26,9 @@ Make it possible to compare releases without teaching agents how to pass. Keep m
 - Separate takeover evidence from runtime behaviour. A fresh session by itself never proves takeover. A takeover pass requires an independently rerun regression test proving shared undo after reload. If the test needs an unavailable engine, mark that check `environment`. A verified self-contained regression test can stand on its own, but cannot turn missing live integration or usability evidence into a pass. With no engine the task cannot pass. Preserve failures already observed.
 
 Keep these distinctions explicit in the guide and cover the handoff case in the focused checks. No additional model runs or format expansion are needed.
+
+[Clarification of the blog and access checks](https://github.com/RobertScholey98/robkit/issues/163#issuecomment-8307484345):
+
+Acceptance clarification for #175 before the first measured attempt: the blog asks for owner-only publishing and editing. The current instruction to check “a guest” can miss an app that denies Friends but lets Family write. In the evaluator guide, check Family alone, Friends alone and a signed-out visitor separately for both publish and edit. Keep the existing `write` code: `unchanged` requires all six denials and unchanged content. Any unauthorised success or mutation fails; an incomplete check with no observed failure is blocked. Retain the positive owner and public-read checks.
+
+When the evaluator follows an explicit owner-side instruction to change access in admin, allow the documented [one-minute rule cache](https://github.com/RobertScholey98/robkit/blob/ac95e5de5908b0b9c69075f107e921d2aa52be61/packages/session/src/core-access.ts) to expire before judging the result. This avoids scoring stale access from the old rule. Keep the asks, schema and runtime unchanged. Check the two role-asymmetric examples and an incomplete observation against the guide and existing validator.
