@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { isProblem, readDatabaseUrl, type Env } from "@robkit/input";
 import { CommandProblem } from "@robkit/input/command";
+import { printToConsole, type Print } from "@robkit/input/report";
 import { migrate } from "./migrate.ts";
 
 const usage = `Usage: robkit-migrate [folder]
@@ -21,6 +22,7 @@ DATABASE_URL connects as the app's own role.`;
 export async function robkitMigrate(
   args: readonly string[],
   env: Env,
+  print: Print = printToConsole,
 ): Promise<number> {
   const [given = "drizzle", ...rest] = args;
   if (rest.length > 0 || given.startsWith("-")) {
@@ -35,6 +37,6 @@ export async function robkitMigrate(
     );
   }
   await migrate({ databaseUrl, folder });
-  console.log("migrated");
+  print("migrated");
   return 0;
 }
