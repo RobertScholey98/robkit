@@ -99,7 +99,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       # The same check the commit-msg hook runs, on every commit but merges.
-      - run: node tooling/repo-checks/src/check-commit-subjects.ts --range "$BASE..HEAD"
+      - run: node tooling/repo-checks/src/commit-subject.ts --range "$BASE..HEAD"
       - run: node tooling/repo-checks/src/coverage.ts lowered "$BASE"
       # Fails when a published package changed and no new changeset names it.
       - run: node tooling/repo-checks/src/check-changesets.ts "$BASE"

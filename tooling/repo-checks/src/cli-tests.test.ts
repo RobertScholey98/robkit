@@ -46,6 +46,7 @@ describe("the repo checks' command lines", () => {
 
     expect(commandLines).toContain("check-pr-ticket.ts");
     expect(commandLines).toContain("coverage.ts");
+    expect(commandLines).toContain("commit-subject.ts");
     expect(untested).toEqual([]);
     expect(measured).toEqual([]);
   });
