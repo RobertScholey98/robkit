@@ -1,5 +1,10 @@
+// Coverage thresholds: reading them and a config's scope from each
+// package's Vitest config, and the two checks CI runs on them, whose
+// command lines are at the end.
+import { execFileSync } from "node:child_process";
+import { existsSync, globSync, readFileSync } from "node:fs";
 import { glob, readFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname, join, matchesGlob } from "node:path";
 import { packageFolders } from "@internal/eslint-config/package-graph";
 import { type InputProblem, isRecord, problem } from "@robkit/input";
 import ts from "typescript";
@@ -271,3 +276,100 @@ export function thresholdsBelowCoverage(
     ];
   });
 }
+
+// The command lines. CI runs them from the workspace root. On a pull
+// request, `lowered` fails if it lowers a package's thresholds below what
+// they are where it left its base, or changes what a config measures
+// without saying why:
+//   node tooling/repo-checks/src/coverage.ts lowered <base-ref>
+// After `pnpm check:all`, `ratchet` reads the coverage reports that run
+// wrote, and fails when a threshold sits more than ratchetSlack points under
+// what its tests cover, naming what to raise it to. So a threshold set from
+// a run CI can't match fails there:
+//   node tooling/repo-checks/src/coverage.ts ratchet
+// coverage.test.ts runs both as child processes, which coverage can't see.
+/* v8 ignore start */
+const usage = "Usage: coverage.ts lowered <base-ref> | ratchet";
+
+function git(...args: string[]): string {
+  return execFileSync("git", args, { encoding: "utf8" });
+}
+
+/**
+ * Each threshold the working tree sets lower than the branch's base did,
+ * and each change to what a config measures that gives no new reason.
+ */
+function loweredSince(baseRef: string): string[] {
+  // The commit the branch started from. The base's tip may have moved on
+  // with changes of its own, which aren't this branch's to answer for.
+  const base = git("merge-base", baseRef, "HEAD").trim();
+  const root = git("rev-parse", "--show-toplevel").trim();
+  const before = git("ls-tree", "-r", "--name-only", base)
+    .split("\n")
+    .filter((path) => matchesGlob(path, vitestConfigs));
+  const after = globSync(vitestConfigs, { cwd: root }).map((path) =>
+    path.replaceAll("\\", "/"),
+  );
+  return [...new Set([...before, ...after])].sort().flatMap((path) => {
+    // A package that's gone takes its thresholds with it.
+    if (!existsSync(join(root, dirname(path), "package.json"))) return [];
+    const was = before.includes(path)
+      ? git("show", `${base}:${path}`)
+      : undefined;
+    const is = existsSync(join(root, path))
+      ? readFileSync(join(root, path), "utf8")
+      : undefined;
+    const read = <T>(
+      config: string | undefined,
+      reader: (text: string) => T,
+    ) => (config === undefined ? undefined : reader(config));
+    return [
+      ...loweredThresholds(
+        path,
+        read(was, thresholdsIn),
+        read(is, thresholdsIn),
+      ),
+      ...unexplainedScopeChanges(
+        path,
+        read(was, coverageScopeIn),
+        read(is, coverageScopeIn),
+      ),
+    ];
+  });
+}
+
+/** Each threshold more than ratchetSlack under its package's last report. */
+async function belowReports(): Promise<string[]> {
+  const root = git("rev-parse", "--show-toplevel").trim();
+  const problems: string[] = [];
+  for (const found of globSync(vitestConfigs, { cwd: root }).sort()) {
+    const path = found.replaceAll("\\", "/");
+    const thresholds = thresholdsIn(readFileSync(join(root, path), "utf8"));
+    if (thresholds === undefined) continue;
+    const report = `${dirname(path)}/coverage/coverage-final.json`;
+    if (!existsSync(join(root, report))) {
+      problems.push(`${report} is missing. Run the package's tests first.`);
+      continue;
+    }
+    const measured = await readJsonFile(join(root, report), readCoverage);
+    problems.push(...thresholdsBelowCoverage(path, thresholds, measured));
+  }
+  return problems;
+}
+
+if (import.meta.main) {
+  const [command, base, ...rest] = process.argv.slice(2);
+  const problems =
+    command === "lowered" && base !== undefined && rest.length === 0
+      ? loweredSince(base)
+      : command === "ratchet" && base === undefined
+        ? await belowReports()
+        : undefined;
+  if (problems === undefined) {
+    console.error(usage);
+    process.exit(2);
+  }
+  for (const problem of problems) console.error(problem);
+  if (problems.length > 0) process.exit(1);
+}
+/* v8 ignore stop */

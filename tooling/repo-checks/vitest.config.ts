@@ -11,7 +11,8 @@ export default defineConfig({
       include: ["src/**"],
       // The command-line scripts. Their tests run them as child processes,
       // which coverage can't see, and cli-tests.test.ts makes sure each has
-      // one.
+      // one. A module that holds a check and its command line, such as
+      // coverage.ts, marks the command line with v8 ignore comments instead.
       exclude: [
         "src/check-*.ts",
         "src/print-*.ts",
