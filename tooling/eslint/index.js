@@ -13,9 +13,13 @@ import { testFiles } from "./test-files.js";
 const consoleWriters = {
   // printToConsole and reportToConsole, the defaults of every Print and Report.
   input: ["src/report.ts"],
-  // It says Node is too old before it imports anything, so it can't import
-  // those two.
-  "create-robkit": ["src/create-robkit-command.ts"],
+  "create-robkit": [
+    // It says Node is too old before it imports anything, so it can't
+    // import those two.
+    "src/create-robkit-command.ts",
+    // Frozen as 0.1.0 ships it, and upgrade-handover.test.ts fails a change.
+    "src/upgrade-handover.ts",
+  ],
 };
 
 /**

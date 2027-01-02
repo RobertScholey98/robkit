@@ -89,7 +89,7 @@ The headers robkit sends with an answer, written here and nowhere else in TypeSc
 | `Print`           | The one shape for what a command prints, `(line)`                                  |
 | `printToConsole`  | Its default, which prints the line on stdout                                       |
 
-Core's `logError`, the guard's default `onUnavailable` and `runCommand` all report through a `Report` (see `docs/conventions/errors.md`). `runCommand` hands each command a `Print`. This file is the only one in a published package that writes to the console, apart from create-robkit's entry file, and the `no-console` lint rule fails any other.
+Core's `logError`, the guard's default `onUnavailable` and `runCommand` all report through a `Report` (see `docs/conventions/errors.md`). `runCommand` hands each command a `Print`. This file is the only one in a published package that writes to the console, apart from create-robkit's entry file and its frozen `upgrade-handover.ts`, and the `no-console` lint rule fails any other.
 
 ### `@robkit/input/command`
 

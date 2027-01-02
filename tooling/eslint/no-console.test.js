@@ -47,6 +47,12 @@ describe("console in a published package", () => {
     ).toEqual(["no-console"]);
   });
 
+  it("passes in robkit upgrade's first step, which is frozen", () => {
+    expect(
+      lint("packages/create-robkit", "src/upgrade-handover.ts", printing),
+    ).toEqual([]);
+  });
+
   it("passes in a test helper", () => {
     expect(lint("packages/dev", "src/test/example.js", printing)).toEqual([]);
   });
