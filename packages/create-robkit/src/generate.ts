@@ -231,6 +231,16 @@ async function renderSettings(files: Files, repo: RobkitRepo): Promise<void> {
     if (dir === undefined) continue;
     workspace.setIn(["overrides", name], `link:${dir.replaceAll("\\", "/")}`);
   }
+  // A linked install and the checkout each have their own drizzle-orm, and
+  // TypeScript treats the two as one package only when both pair with the
+  // same packages. The install's shadcn brings @opentelemetry/api, through
+  // @modelcontextprotocol/server 2.5.0 and later, and drizzle-orm takes it
+  // as an optional peer. The checkout installs no shadcn, so its
+  // drizzle-orm has none. This waits on the checkout's lockfile holding
+  // @opentelemetry/api too: remove it then.
+  if (repo.links.size > 0) {
+    workspace.setIn(["overrides", "drizzle-orm>@opentelemetry/api"], "-");
+  }
   files.set(
     pnpmSettings,
     await format(workspace.toString(), { filepath: pnpmSettings }),

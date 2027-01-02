@@ -690,7 +690,15 @@ describe("generateInstall", () => {
       "@robkit/vite": at("vite"),
       "create-robkit": at("create-robkit"),
       "styled-jsx>@babel/core": "-",
+      // The checkout's drizzle-orm has none to pair with.
+      "drizzle-orm>@opentelemetry/api": "-",
     });
+  });
+
+  it("leaves drizzle-orm its optional peers in an install that isn't linked", async () => {
+    const { overrides } = workspace(await generateInstall(defaultChoices));
+
+    expect(overrides).toEqual({ "styled-jsx>@babel/core": "-" });
   });
 
   it("starts a linked install from this checkout's lockfile, and any other from none", async () => {
