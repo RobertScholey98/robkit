@@ -74,6 +74,7 @@ Every install uses the same tools: pnpm, Drizzle, shadcn on Base UI, ESLint with
 ## Learn more
 
 - [CONTRIBUTING.md](CONTRIBUTING.md): setting up, the gates, and how to propose a change, with or without a ticket.
+- [Why robkit](docs/vision.md) explains who robkit is for, what it handles and what you own.
 - [docs/tour.md](docs/tour.md): every folder of a new install, what it's for and which robkit package it uses.
 - [docs/architecture.md](docs/architecture.md): how a request and a session token flow, and which package depends on which.
 - [docs/adr/](docs/adr/README.md): the settled decisions and why we made them.
