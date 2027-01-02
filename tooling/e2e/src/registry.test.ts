@@ -151,10 +151,18 @@ describe("an install from a registry", () => {
       "@robkit/*",
       "create-robkit",
     ]);
-    const core = registry.versions.get("@robkit/core") ?? "";
-    expect(
-      existsSync(join(dir, `node_modules/.pnpm/@robkit+core@${core}`)),
-    ).toBe(true);
+    // Read as the core app finds it. pnpm's own folder for it is named after
+    // its peers as well as its version, and those change with what npm serves.
+    const core: unknown = JSON.parse(
+      await readFile(
+        join(dir, "apps/core/node_modules/@robkit/core/package.json"),
+        "utf8",
+      ),
+    );
+    expect(core).toMatchObject({
+      name: "@robkit/core",
+      version: registry.versions.get("@robkit/core"),
+    });
   });
 
   it.each(["lint", "typecheck", "test", "build"])(
