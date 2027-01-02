@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "environment": {
+    "os": "linux",
+    "node": "24.0.0",
+    "pnpm": "11.0.0",
+    "docker": "28.0.0"
+  },
+  "elapsedSeconds": 600,
+  "interventions": ["setup"],
+  "task": "blog",
+  "integration": { "write": "changed", "restart": "edited" },
+  "usability": { "public": "readable" }
+}

@@ -1,0 +1,1 @@
+I want a blog anyone can read without signing in. Only I should be able to publish and edit posts.

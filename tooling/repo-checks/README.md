@@ -1,5 +1,7 @@
 # @internal/repo-checks
 
+The [adoption benchmark](adoption/README.md) grades a single task offline. Its tests use only synthetic observations.
+
 Checks on the repo as a whole, run as Vitest tests, and the scripts CI runs on a pull request. `pnpm check` and `pnpm check:all` both run the tests. Turbo builds the published packages first, because some checks read their `dist`.
 
 Run them, or one. Run `pnpm turbo run build` first if the packages' `dist` is missing or stale, since running one test skips turbo:
