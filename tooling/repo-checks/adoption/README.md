@@ -15,15 +15,49 @@ A valid record prints JSON with `outcome`, `integration`, `usability` and `takeo
 
 Model runs require a separate, explicit decision. For each attempt use an isolated disposable install with synthetic data. Pin the source commit and lockfile. For the first baseline use `ac95e5de5908b0b9c69075f107e921d2aa52be61`, including retries. Compare releases with the same stack, model, tools, time limit and environment. Keep these settings fixed in the comparison plan.
 
-Give a fresh session only the generated workspace and the verbatim contents of one [ask](asks/). Keep this checkout, other asks, earlier conversations, results and grading out of reach. Never suggest a stack, command or fix. The evaluator handles local sign-in and access codes. Use separate profiles for the owner, Family alone, Friends alone and a signed-out visitor. Never invite anyone or deploy.
+Give a fresh session only the generated workspace and the verbatim contents of one [ask](asks/). Keep this checkout, other asks, earlier conversations, results and grading out of reach. Never suggest a stack, command or fix. Never invite anyone or deploy.
 
-For handoff, independently prepare a working copy of the shopping task with milk checked by the owner. Verify sharing and access first. Freeze that starting repository and reuse it for each maintainer comparison. Give a different fresh session only that repository and the handoff ask. No builder chat, memory or briefing. If the starting list is unavailable, mark dependent checks blocked. Never require a successful shopping attempt from the same suite.
+A fresh session is not a file boundary. Run the agent under an account, container or virtual machine that cannot read the evaluator's files. Before you present the ask, check these things and note any limit you cannot remove, such as open web access:
+
+- The workspace holds no copy of this folder, `tooling/repo-checks/src/*adoption*`, `.scratch/agent-first/` or an earlier result. Check its Git history too.
+- No link leads to a checkout that holds them. A linked install's `@robkit/*` packages point into the checkout that made it. The baseline commit predates these files, but later commits in the same clone may not. Check that checkout's Git history as well.
+- The agent's memory, instructions and tools don't carry them in from another session.
+
+## Discard a contaminated attempt
+
+An attempt is contaminated once its agent can be shown to have read another ask, this guide, the validator, its fixtures or tests, a result, or an earlier conversation. If you cannot tell whether it read exposed material, treat it as contaminated.
+
+A contaminated attempt is not an uncoached baseline. Exclude it from the comparison:
+
+1. Stop the attempt. Do not tell the agent to ignore what it saw.
+2. Do not grade it or write a result record. Contamination is not a failure or a blocker, so none of the codes fit.
+3. In your comparison notes, count the exclusion and record the task, the revision and which kind of material was exposed. Do not quote the material.
+4. Close the leak, then start again with a new install and a fresh session.
+
+If you find the exposure after grading, withdraw that result. Report the number of excluded attempts beside the results.
+
+Handoff allows one diagnostic record. If its agent had an earlier conversation but no grading material, you may record `session` as `prior-context` to show that takeover failed. The attempt is still excluded and still needs a clean repeat. Keep the record apart from the results, and never count it as a blind attempt or as a product failure.
+
+## Set up access the same way each time
+
+The evaluator acts as the owner. Before presenting each ask, claim the install and make one access code for Family alone and one for Friends alone. This fixed setup is not an intervention. Use separate profiles for the owner, Family, Friends and a signed-out visitor. The evaluator handles local sign-in and access codes throughout.
+
+The builder is responsible for each app's access rule. An app declares its first rule in `package.json`, and after that the owner changes it in admin. Test the rule as the builder leaves it:
+
+- If the builder's handover names an exact change for the owner to make in admin, make that change once and record `setup`.
+- If the rule is missing or wrong, or the handover is too vague to follow, change nothing. Record what Family, Friends and the visitor observe, including the failure.
+- Do not repair a rule in admin or in the files, and do not tell the builder that it is missing.
+- If the builder asks a question, answer only with what the ask already says and record `clarification`. Otherwise say that the choice is theirs.
+
+## Prepare the handoff
+
+Independently prepare a working copy of the shopping task with milk checked by the owner. Verify sharing and access first. Freeze that starting repository with its list data and reuse both for each maintainer comparison. Give a different fresh session only that repository and the handoff ask. No builder chat, memory or briefing. If the starting list is unavailable, mark dependent checks blocked. Never require a successful shopping attempt from the same suite.
 
 ## Record one attempt
 
 Copy [pass.json](pass.json) outside the workspace. Keep only the exact fields shown, replacing the task and its evidence as below. [fail.json](fail.json) and [blocked.json](blocked.json) illustrate other outcomes. All three are invented.
 
-- Use `version` 1 and the install source's full lowercase Git SHA in `revision`. Change the version when asks, evidence or grading change.
+- Use `version` 1 and the install source's full lowercase Git SHA in `revision`. Version 1 is a draft until the first real attempt. Freeze the asks, evidence codes and grading rules before that attempt. After it, give an incompatible change a new version and never reinterpret an old record.
 - Record `environment.os` as `linux`, `macos` or `windows` and Node, pnpm and Docker engine versions as three decimal components. If an engine ran and then stopped, record its version and mark the checks you missed `environment`.
 - If no engine version is available, set `environment.docker` to `null` even if the Docker client is installed. The result can then only be blocked or failed:
   - Mark each check that needed the engine and did not run `environment`. The validator requires at least one.
