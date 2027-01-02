@@ -1,5 +1,5 @@
 // The stacks a sample can differ by: create-robkit's ready stacks, so a
-// sixth stack shows up in every switcher, and a switcher without a sample
+// new stack shows up in every switcher, and a switcher without a sample
 // for it fails the build.
 
 import { readyStacks, stacks, type Stack } from "create-robkit";
@@ -40,6 +40,7 @@ export function missingStacks(
 const guides: Record<Stack, string> = {
   start: "build-an-app/tanstack-start",
   "react-hono": "build-an-app/react-hono",
+  "react-spa": "build-an-app/react-spa",
   express: "build-an-app/react-express",
   next: "build-an-app/nextjs",
   go: "build-an-app/react-go",

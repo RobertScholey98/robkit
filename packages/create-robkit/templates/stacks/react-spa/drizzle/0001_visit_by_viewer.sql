@@ -1,0 +1,1 @@
+CREATE INDEX "visit_by_viewer" ON "visit" USING btree ("viewer","at");

@@ -14,9 +14,11 @@ const refusal =
   "This app only accepts changes from its own pages, and this request came from another origin.";
 
 /**
- * How the example's page posts: a script's fetch, as Go's, Next's and
- * Start's do, answered 200, or an HTML form, as React + Hono's and
- * Express's do, answered 303 back to the page.
+ * How the example's page posts.
+ *
+ * - `fetch`, from a script. Answered 200. Go, Next, Start, React SPA.
+ * - `form`, an HTML form. Answered 303 back to the page. React + Hono,
+ *   Express.
  */
 export type Posts = "fetch" | "form";
 

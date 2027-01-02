@@ -11,7 +11,7 @@ describes:
 
 import PackageLinks from "../../../components/PackageLinks.astro";
 
-`@robkit/hono` runs robkit's guard in front of a Hono app's routes, and hands each handler the viewer as `c.var.viewer`. Apps on the React + Hono stack use it, and so does admin.
+`@robkit/hono` runs robkit's guard in front of a Hono app's routes, and hands each handler the viewer as `c.var.viewer`. Apps on the React + Hono and React SPA + Hono stacks use it, and so does admin.
 
 ```ts title="src/server.tsx"
 import { guarded, type GuardedEnv } from "@robkit/hono";

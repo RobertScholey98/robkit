@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readChoices, readyStacks, stackFrom, toolchainOf } from "./choices.ts";
 
 describe("stackFrom", () => {
-  it.each(["start", "react-hono", "express", "next", "go"])(
+  it.each(["start", "react-hono", "react-spa", "express", "next", "go"])(
     "reads %s, a stack robkit can make",
     (value) => {
       expect(stackFrom(value)).toBe(value);
@@ -11,7 +11,7 @@ describe("stackFrom", () => {
 
   it.each(["rails", "", "start,react-hono"])("refuses %j", (value) => {
     expect(() => stackFrom(value)).toThrow(
-      `--stack ${value} isn't an option. Choose from: start, react-hono, express, next, go.`,
+      `--stack ${value} isn't an option. Choose from: start, react-hono, react-spa, express, next, go.`,
     );
   });
 });
@@ -21,6 +21,7 @@ describe("readyStacks", () => {
     expect(readyStacks).toEqual([
       "start",
       "react-hono",
+      "react-spa",
       "express",
       "next",
       "go",
@@ -33,6 +34,7 @@ describe("toolchainOf", () => {
     expect(readyStacks.map((stack) => [stack, toolchainOf(stack)])).toEqual([
       ["start", undefined],
       ["react-hono", undefined],
+      ["react-spa", undefined],
       ["express", undefined],
       ["next", undefined],
       ["go", "go"],
@@ -57,13 +59,13 @@ describe("readChoices", () => {
   it("says which key is missing", () => {
     expect(readChoices({})).toEqual({
       error:
-        "robkit.json: exampleStack is missing. Set it to the example app's stack: start, react-hono, express, next or go.",
+        "robkit.json: exampleStack is missing. Set it to the example app's stack: start, react-hono, react-spa, express, next or go.",
     });
   });
 
   it.each([["rails"], [1]])("refuses the stack %j", (exampleStack) => {
     expect(readChoices({ exampleStack })).toEqual({
-      error: `robkit.json: exampleStack is ${JSON.stringify(exampleStack)}, which robkit can't make. Set it to start, react-hono, express, next or go.`,
+      error: `robkit.json: exampleStack is ${JSON.stringify(exampleStack)}, which robkit can't make. Set it to start, react-hono, react-spa, express, next or go.`,
     });
   });
 });

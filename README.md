@@ -67,7 +67,7 @@ flowchart LR
 - **One Postgres** holds core's schema and one schema per app. Each app's database role reaches its own schema and nothing else.
 - **The proxy** routes each subdomain to its app: `robkit-dev` on port 3000 locally, and Traefik behind Coolify in production.
 
-Every install uses the same tools: pnpm, Drizzle, shadcn on Base UI, ESLint with Prettier, Husky with lint-staged, and Vitest. An app can be built on TanStack Start, React with Hono, React with Express, Next.js, or React with a Go server.
+Every install uses the same tools: pnpm, Drizzle, shadcn on Base UI, ESLint with Prettier, Husky with lint-staged, and Vitest. An app can be built on TanStack Start, React with Hono, a React single-page app with Hono, React with Express, Next.js, or React with a Go server.
 
 ## Learn more
 

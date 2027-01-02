@@ -2,7 +2,7 @@
 title: The viewer and the guard
 description: Who is asking, how your code finds out, and what the guard does before your code runs.
 section: Build an app
-order: 6
+order: 7
 describes:
   - SECURITY.md
   - packages/session/src/request-guard.ts
@@ -38,6 +38,14 @@ Key a viewer's data by their id, as the example app keys its visits. Each stack 
     `src/server.tsx` puts `guarded` from `@robkit/hono` in front of every route. Handlers read the viewer as `c.var.viewer`:
 
     <TemplateFile path="stacks/react-hono/src/routes.tsx" from='.get("/", async (c)' to="})" />
+
+  </Fragment>
+  <Fragment slot="react-spa">
+    `src/server.ts` puts `guarded` from `@robkit/hono` in front of the API and the page. The API's handlers read the viewer as `c.var.viewer`:
+
+    <TemplateFile path="stacks/react-spa/src/api.ts" from='.get("/me", async (c)' to="})" />
+
+    The page runs in the browser, so it asks the API who is asking. Its scripts are public, so decide what a viewer may see in the API.
 
   </Fragment>
   <Fragment slot="express">
@@ -110,6 +118,9 @@ To let another origin frame a page, such as the hub, send `Content-Security-Poli
   <Fragment slot="react-hono">
     Set it in the handler with `c.header("Content-Security-Policy", ...)`, or with `app.use` after `guarded`.
   </Fragment>
+  <Fragment slot="react-spa">
+    Set it in the handler with `c.header("Content-Security-Policy", ...)`, or with `app.use` after `guarded`.
+  </Fragment>
   <Fragment slot="express">
     Set it in the handler with `res.set("Content-Security-Policy", ...)`, or with `app.use` after `guarded`.
   </Fragment>
@@ -121,6 +132,6 @@ To let another origin frame a page, such as the hub, send `Content-Security-Poli
   </Fragment>
 </StackSwitch>
 
-Files your app serves without the guard, such as its built scripts and styles, carry no framing header. They aren't pages. They are public, so put nothing among them that a viewer shouldn't see. The files in an app's `public` folder are among them on React + Hono, React + Express and TanStack Start.
+Files your app serves without the guard, such as its built scripts and styles, carry no framing header. They aren't pages. They are public, so put nothing among them that a viewer shouldn't see. The files in an app's `public` folder are among them on React + Hono, React SPA + Hono, React + Express and TanStack Start.
 
 Two stacks differ. A Next.js app's `public` files go through the guard, which is why `<Image>` can't optimize them, and [Images](/docs/build-an-app/nextjs/#images) says what to do instead. A React + Go app's server puts every file behind the guard, its built scripts and styles included.

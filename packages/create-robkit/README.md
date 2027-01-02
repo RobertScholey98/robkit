@@ -53,14 +53,14 @@ for (const note of notes) console.log(note);
 
 ## Exports
 
-| Export                                                                       | What it is                                                                                                                                               |
-| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `create-robkit` (bin)                                                        | Init. Flags: `--stack <name>`, `--no-install`, `--link`                                                                                                  |
-| `robkit` (bin)                                                               | `add`, `migrate`, `upgrade`, `check`, `vendor`, `database-urls` and `deploy`, run inside an install                                                      |
-| `init(choices, dir, options)`, `InitOptions`, `InitResult`                   | Checks what init needs, generates and writes an install, then unless `install` is false, installs it and makes its first commit. Returns notes to print  |
-| `Choices`, `defaultChoices`                                                  | What init asks: `{ exampleStack }`. The default is `start`                                                                                               |
-| `stacks`, `readyStacks`, `stackFrom`, `Stack`                                | The stacks: `start` (TanStack Start), `react-hono` (React with Hono), `express` (React with Express), `next` (Next.js) and `go` (React with a Go server) |
-| `deploymentOf(...)`, `AppDeployment`, `DeploymentOptions`, `DeploymentValue` | Each app's Coolify variables, as `robkit deploy` sets them                                                                                               |
+| Export                                                                       | What it is                                                                                                                                                                                                |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `create-robkit` (bin)                                                        | Init. Flags: `--stack <name>`, `--no-install`, `--link`                                                                                                                                                   |
+| `robkit` (bin)                                                               | `add`, `migrate`, `upgrade`, `check`, `vendor`, `database-urls` and `deploy`, run inside an install                                                                                                       |
+| `init(choices, dir, options)`, `InitOptions`, `InitResult`                   | Checks what init needs, generates and writes an install, then unless `install` is false, installs it and makes its first commit. Returns notes to print                                                   |
+| `Choices`, `defaultChoices`                                                  | What init asks: `{ exampleStack }`. The default is `start`                                                                                                                                                |
+| `stacks`, `readyStacks`, `stackFrom`, `Stack`                                | The stacks: `start` (TanStack Start), `react-hono` (React with Hono), `react-spa` (a React single-page app with Hono), `express` (React with Express), `next` (Next.js) and `go` (React with a Go server) |
+| `deploymentOf(...)`, `AppDeployment`, `DeploymentOptions`, `DeploymentValue` | Each app's Coolify variables, as `robkit deploy` sets them                                                                                                                                                |
 
 ## What it must never do
 
@@ -166,7 +166,7 @@ CI's whole-stack test then makes fresh installs from the templates and drives th
 
 React + Express went in this way (stacks ticket 01). What a stack knows lives in its own files: the adapter, the template folder and the stack's whole-stack test file. Nothing else branches on its name, and the lists that do name every stack are typed by `Stack`, so the next one fails to compile or a test fails until it is added.
 
-1. **The adapter**, unless the stack's server can use one that exists. `pnpm new:package <name>` makes `packages/<name>` with its entry in `tooling/eslint/package-graph.js` and an edge from `tooling/repo-checks`. Model it on `packages/hono` or `packages/express`:
+1. **The adapter**, unless the stack's server can use one that exists, as React SPA + Hono uses `@robkit/hono`. `pnpm new:package <name>` makes `packages/<name>` with its entry in `tooling/eslint/package-graph.js` and an edge from `tooling/repo-checks`. Model it on `packages/hono` or `packages/express`:
    - `guarded(options?)` runs `requestGuard` from `@robkit/session` on a web-standard `Request`, which reads the app's settings itself, and either sends its answer as it is or hands the app's handlers the viewer the way its server library does, typed.
    - `src/guarded.test.ts` runs `conformanceCases` from `@robkit/guard/conformance` against `fakeCore()` from `@internal/test-session`, checks the guard's 401 for a call, and takes a token through the guard's callback.
    - `src/guarded.test-d.ts` says what must and mustn't compile, and `test` and `test:unit` run `vitest run --typecheck --coverage`. Coverage thresholds start at 100.

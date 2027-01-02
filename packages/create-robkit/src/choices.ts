@@ -29,6 +29,7 @@ interface StackOption {
 export const stacks = [
   { value: "start", label: "TanStack Start" },
   { value: "react-hono", label: "React + Hono" },
+  { value: "react-spa", label: "React SPA + Hono" },
   { value: "express", label: "React + Express" },
   { value: "next", label: "Next.js" },
   { value: "go", label: "React + Go", ownsDatabase: true, toolchain: "go" },
