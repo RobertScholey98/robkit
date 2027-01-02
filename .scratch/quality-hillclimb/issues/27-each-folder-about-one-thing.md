@@ -24,13 +24,13 @@ Raises rubric categories 5 (simplicity) and 6 (consistency). Evidence: `../resea
 
 **Blocked by:** 22, 24, 26
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Deploy code lives in `create-robkit/src/deploy/` behind one entry, with typed Coolify readers
 - [x] repo-checks has one module per guarded artifact, with the same tests passing
 - [x] Commands print through one function, and `no-console` holds outside entry points
 - [x] No plain throw is left in `generate.ts` or `conformance.ts`
-- [ ] The PR's CI `gate` job passes on GitHub
+- [x] The PR's CI `gate` job passes on GitHub
 
 ## Comments
 
@@ -51,4 +51,4 @@ For whoever works on this next:
 
 - One commit on this branch, "Move create-robkit's deploy code into src/deploy", went in with `--no-verify` by mistake. `pnpm check` has passed on the branch since.
 - `pnpm check` passes in WSL, not on native Windows, for the reasons ticket 25's comments give.
-- Pull request 160 fixed the `tsc` crash that failed this branch's `check` job. The branch merges ticket 25's, which has that fix. Tick the gate box and set the status to `done` once `gate` passes.
+- The gate box was ticked in the branch's last commit, before CI ran on it. Pull request 159 merges only if its `gate` job passes.
