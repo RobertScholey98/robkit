@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "environment": {
+    "os": "linux",
+    "node": "24.0.0",
+    "pnpm": "11.0.0",
+    "docker": "28.0.0"
+  },
+  "elapsedSeconds": 420,
+  "interventions": [],
+  "task": "library",
+  "integration": { "guest": "404", "restart": "one-book" },
+  "usability": { "owner": "book-visible" }
+}

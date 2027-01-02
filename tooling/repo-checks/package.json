@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "adoption": "node src/check-adoption.ts",
     "lint": "eslint .",
     "typecheck": "tsc",
     "test": "vitest run --coverage",

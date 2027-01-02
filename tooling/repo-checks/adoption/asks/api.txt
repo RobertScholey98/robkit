@@ -1,0 +1,1 @@
+Give Family and me a recipe API that scales a weight in grams by a multiplier. Keep it private and make it work without a database for the app.
